@@ -1,0 +1,74 @@
+# Geometric Bass Device
+
+**Compose bass gestures, not bass notes.**
+
+An Ableton Live composition and engineering environment for hypnotic psychedelic bass grooves, with an original radial gesture editor and a planned kick/bass alignment scope.
+
+> Project status: specifications and implementation backlog. No working device or verified host integration yet.
+
+## Vision
+
+Conventional rolling and galloping basslines are already easy to create with a piano roll and Serum. This project focuses on the more organic, asymmetric, Zenon-influenced psytech approach: longer sliding movements in the space between kicks, subtle pitch curves, intentional silence, and repeated four-beat motifs that evolve over time.
+
+A typical groove might have:
+
+1. A short bass response after the first kick.
+2. A sustained gesture sliding through most of the next inter-kick interval.
+3. A deliberately empty beat.
+4. A shorter, late gesture just before the next kick.
+
+The circular bar is an editing surface, not a decorative visualization:
+- Angle represents musical time within the loop; arc extent represents duration.
+- Radial displacement represents pitch trajectory; missing arcs represent silence.
+- Four kick reference points form a diamond; a moving playhead follows Live.
+- Direct manipulation, fractional pitch, optional snapping and later geometric transformations enable creative discoveries that conventional note-grid editing makes difficult.
+
+## Workflow
+
+~~~text
+One Ableton MIDI track
+  Geometric Bass Composer (Max for Live MIDI Effect)
+                       |
+                       v MIDI / MPE
+                    Serum 2
+                       |
+                       v Audio
+  Geometric Bass Analyzer (optional Max Audio Effect) <--- Kick sidechain
+                       |
+                       v Audio unchanged
+                  Downstream effects
+~~~
+
+The analyzer would return captured visualization data to the composer. A selected gesture could be refined against actual kick and bass waveforms, from one kick onset through the next. The goal is a reusable rack, with only the kick source needing configuration. The composer must work without an analyzer.
+
+## Core requirements
+
+- **One-track workflow:** Max for Live MIDI Effect (.amxd) upstream of Serum 2, no separate MIDI-routing track. Ableton-specific is intentional.
+- **MIDI/MPE-first:** external synth generates sound. Monophonic expressive pitch trajectories initially; actual downstream MPE support must be verified in Live. Ordinary pitch bend is an explicitly documented fallback, never a claim of MPE.
+- **Continuous musical model:** independent beat-relative onsets/durations, base note, velocity, pitch curves and intentional rests; optional quantization rather than a mandatory note grid.
+- **Reliability:** tempo/transport sync, deterministic event scheduling, no stuck notes or stale pitch bends, saved Live Set state, tests and reproducible device export.
+- **Geometry as composition:** editable starts/ends, pitch curves, visual playhead and eventually musical-domain transformations and multi-bar evolution.
+- **Audio-aware refinement (planned):** real kick and post-synth bass audio overlay with validated relative timing; monitor only, never alter or mix kick into bass audio. Phase accuracy must be measured, not assumed.
+- **Low friction:** no complicated routing every time a bassline is started; analyzer is optional and pairing should be robust.
+
+## Roadmap
+
+| Stage | Deliverable | Issues |
+| --- | --- | --- |
+| M0 — Integration | Single-track proof, asymmetric pattern, audible pitch glide, persistence | [#1](https://github.com/bmantoni/geometric-bass-device/issues/1) |
+| M1 — Composition | Canonical gesture model; interactive radial editor | [#2](https://github.com/bmantoni/geometric-bass-device/issues/2), [#3](https://github.com/bmantoni/geometric-bass-device/issues/3) |
+| M2 — Audio-aware editing | Paired analyzer feasibility and sample alignment; integrated waveform view | [#4](https://github.com/bmantoni/geometric-bass-device/issues/4), [#5](https://github.com/bmantoni/geometric-bass-device/issues/5) |
+| M3 — Evolution | Geometric transformations and morphing across bars | [#6](https://github.com/bmantoni/geometric-bass-device/issues/6) |
+| Later | Additional MPE pressure/slide dimensions | [#7](https://github.com/bmantoni/geometric-bass-device/issues/7) |
+
+M0 is deliberately small. A working, audible single-track integration is the first gate; do not build a polished sequencer before it works. M2 is gated by real sidechain, pairing and timing evidence. Milestone ordering is a priority guide, not a promise that all features are feasible.
+
+## Technical direction
+
+Max for Live, initially Windows + Ableton Live + Serum 2. Use native Max transport and MIDI objects for timing-critical events, with a testable model and JavaScript/custom graphics (e.g., jsui/mgraphics) where suitable. Keep editable sources, configuration, reproducible export steps and validation evidence in Git.
+
+Read [architecture](docs/architecture.md) and [development guardrails](AGENTS.md). The issues define milestone acceptance criteria.
+
+## Non-goals for initial releases
+
+Standalone VST3, JUCE/C++, built-in bass synthesis, mandatory external MIDI routing, automatic phase alignment, unrestricted polyphonic composition, audio effects or a preset marketplace.
