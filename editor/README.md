@@ -75,11 +75,6 @@ held voice open through pitch and timing edits until it leaves the gate.
 The playback clock, stop and rewind paths remain native Max. Preview messages
 never write pattr. Release commits even when the last preview matched exactly.
 
-Pending Live checks include holding a pitch drag through repeated passes,
-listening for retriggers, alternating distinct notes across duplicated bars,
-skipping the middle of three, checking gray overlays and Shift-click, then
-saving and reopening with a disabled bar and verifying its contents.
-
 ## Verification
 
 Run `node --test editor/*.test.js` with Node 24 and
@@ -140,3 +135,20 @@ gb_radial_seq_v3.js to preserve saved devices. On Live 12.4.17 at 120 BPM
 before Serum 2, the unedited default passed the MIDI comparison with eight
 notes, three slides, 504 bend samples and clean releases. This baseline
 does not cover active drags or a multi-bar performance.
+
+## Sequence Lab recall in Live 12.4.17
+
+The user heard changes during dragging and confirmed sequencing, overlays,
+Shift-click deletion and restored views. At 120 BPM in 4/4 with Live looping
+beats 0–8, GB Sequence Lab fed Serum 2 alongside a separate Kick 2 track.
+A read-only check of the saved Set found three gestures in enabled slot 1,
+four with pitch curves in disabled slot 2 and none in enabled slot 3.
+This gives one sounding bar followed by one bar of rest.
+
+Capture from beat zero before and after reopening. Compare through the end
+of two full cycles and exclude unmatched tails from different stop times.
+All 698 channel messages matched in order and value, including 680 bend
+events, six attacks, six releases and six bend resets. First attacks were
+4 seconds apart in both traces. Relative note edges differed by up to 16 ms
+at the loopback receiver. This tests MIDI recall, not sample-accurate timing.
+The disabled slot was verified in saved data and was not re-enabled.
