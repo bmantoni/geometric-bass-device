@@ -1,0 +1,210 @@
+inlets = 1;
+outlets = 1;
+mgraphics.init();
+mgraphics.relative_coords = 0;
+mgraphics.autofill = 0;
+
+var song = example, selected = "b", point = 1, beat = 1, step = 0;
+var phase = 0, moving = false, drag = null, hits = [], ready = false;
+const mg = mgraphics;
+const ink = [0.08,0.095,0.12], panel = [.15,.18,.215], dull = [.32,.39,.44],
+    soft = [.68,.74,.78], white = [.94,.96,.97], mint = [.35,.9,.74], gold = [1,.72,.36];
+
+function syncgroove(data) {
+    song = Groove.parse(decodeURIComponent(String(data)));
+    drag = null;
+    ready = true;
+    if (!active()) selected = song.gestures.length ? song.gestures[0].id : null;
+    if (active()) {
+        point = Math.min(point,active().pitch.length-1);
+        beat = Math.floor(active().startBeat);
+    }
+    mg.redraw();
+}
+function active() { return song.gestures.find(g=>g.id===selected); }
+function playhead(v) {
+    phase = ((v%4)+4)%4;
+    if (moving) mg.redraw();
+}
+function running(v) { moving = !!v; mg.redraw(); }
+function onresize() { mgraphics.redraw(); }
+function scaleFactor() { return Math.min(mg.size[0]/460,mg.size[1]/160); }
+function color(c) { mg.set_source_rgba(c[0],c[1],c[2],1); }
+function dot(p,r,c) {
+    color(c); mg.ellipse(p[0]-r,p[1]-r,2*r,2*r); mg.fill();
+}
+function rect(x,y,w,h,c) { color(c); mg.rectangle(x,y,w,h); mg.fill(); }
+function label(s,x,y,c,size=11) {
+    color(c); mg.select_font_face("Arial"); mg.set_font_size(size);
+    mg.move_to(x-mg.text_measure(String(s))[0]/2,y+size*.34);
+    mg.show_text(String(s));
+}
+function path(pts,c,w) {
+    color(c); mg.set_line_width(w); mg.move_to(...pts[0]);
+    for (let i=1;i<pts.length;i++) mg.line_to(...pts[i]);
+    mg.stroke();
+}
+function arcPoints(g,rad) {
+    const pts = [], n = Math.ceil(g.durationBeats*80);
+    for (let i=0;i<=n;i++)
+        pts.push(polar(g.startBeat+g.durationBeats*i/n,rad || radius(Groove.pitchAt(g,i/n))));
+    return pts;
+}
+function handle(p,key,k) {
+    dot(p,5,ink); dot(p,3.6,key==="bend" && k===point ? gold : white);
+    if (key!=="bend") dot(p,1.8,ink);
+    hits.push({p,key,k});
+}
+function wheel(g) {
+    path(arcPoints({startBeat:0,durationBeats:4},54),panel,13);
+    path(arcPoints({startBeat:0,durationBeats:4},54),dull,1);
+    path([0,1,2,3,4].map(b=>polar(b,35)),dull,1);
+    for (let b=0;b<4;b++) {
+        path([polar(b,45),polar(b,64)],soft,1);
+        dot(polar(b,35),b===beat?4:3,b===beat?gold:soft);
+    }
+    for (const item of song.gestures) {
+        path(arcPoints(item,54),item===g?[.48,.34,.19]:[.12,.36,.34],11);
+        path(arcPoints(item),item===g?gold:mint,3);
+    }
+    if (moving) {
+        path([polar(phase,24),polar(phase,76)],white,1.4);
+        dot(polar(phase,76),2.5,white);
+    }
+    if (g) {
+        for (const b of [g.startBeat,endOf(g)]) path([polar(b,54),polar(b,71)],gold,1);
+        handle(polar(g.startBeat,71),"start");
+        handle(polar(endOf(g),71),"end");
+        g.pitch.forEach((p,k)=>handle(polar(g.startBeat+g.durationBeats*p.t,radius(p.semitones)),"bend",k));
+    }
+    label("BEAT",80,73,soft,9); label(beat+1,80,88,gold,16);
+}
+function button(x,y,w,s,key,c=white,h=21) {
+    rect(x,y,w,h,panel); label(s,x+w/2,y+h/2,c);
+    if (key) hits.push({x,y,w,h,key});
+}
+function field(x,y,key,title,value,digits,unit,enabled=true) {
+    label(title,x+45,y+5,soft,10);
+    button(x,y+14,90,value.toFixed(digits),null,enabled?white:dull,22);
+    if (!enabled) return;
+    label("-",x+9,y+25,mint,14); label("+",x+81,y+25,mint,13);
+    hits.push({x,y:y+14,w:90,h:22,key,value,unit});
+}
+function paint() {
+    const s=scaleFactor();
+    hits = [];
+    rect(0,0,mg.size[0],mg.size[1],ink);
+    mg.save(); mg.scale(s,s);
+    const g = active();
+    wheel(g);
+    label("GB  /  RADIAL",205,15,mint,12);
+    button(258,5,94,step===0?"Snap   OFF":step===.25?"Snap   1/16":"Snap   1/32","snap",mint);
+    button(357,5,92,"Example","reset",soft);
+    if (g) {
+        const p=g.pitch[point];
+        field(166,33,"start","START",g.startBeat,4,.001);
+        field(262,33,"end","END",endOf(g),4,.001);
+        field(358,33,"note","NOTE",g.note,0,1);
+        field(166,76,"time","POINT %",p.t*100,2,.1,point>0 && point<g.pitch.length-1);
+        field(262,76,"bend","BEND st",p.semitones,2,.01);
+        field(358,76,"velocity","VELOCITY",g.velocity,0,1);
+        button(166,119,61,"Pt "+(point+1)+"/"+g.pitch.length,"next",gold);
+        button(231,119,33,"+ Pt","add",mint);
+        const inner = point>0 && point<g.pitch.length-1;
+        button(268,119,33,"- Pt",inner?"drop":null,inner?white:dull);
+        button(305,119,76,g.interpolation==="smooth"?"Smooth":"Linear","curve");
+        button(385,119,63,"Delete","delete",gold);
+    } else {
+        label("Click the ring to add a gesture",307,72,white,14);
+        label("Drag a white point inward or outward to bend",307,96,soft);
+    }
+    label(ready?"Outer handles: trim    /    Drag values up or down":"Waiting for engine",307,150,soft,10);
+    mg.restore();
+}
+
+function publish(before) {
+    mg.redraw();
+    if (Groove.serialize(before)!==Groove.serialize(song))
+        outlet(0,["replacegroove",encodeURIComponent(Groove.serialize(song))]);
+}
+function action(key) {
+    const g=active(), before=song;
+    if (key==="snap") step = step===0?.25:step===.25?.125:0;
+    if (key==="reset") { song=example; selected="b"; point=1; beat=1; }
+    if (key==="next") point=(point+1)%g.pitch.length;
+    if (key==="delete") { song=Groove.remove(song,selected); selected=null; point=0; }
+    if (key==="curve") song=Groove.update(song,selected,{
+        interpolation:g.interpolation==="smooth"?"linear":"smooth"});
+    if (key==="add" || key==="drop") {
+        const changed=pointEdit(g,point,key==="add");
+        point=changed.k;
+        song=Groove.update(song,selected,{pitch:changed.pitch});
+    }
+    publish(before);
+}
+function onclick(x,y) {
+    if (!ready) return;
+    const s=scaleFactor();
+    x/=s; y/=s;
+    const b=beatAt(x,y), r=Math.hypot(x-80,y-80);
+    let nearest=8, hit=null;
+    for (const h of hits) {
+        if (h.p) {
+            const d=Math.hypot(x-h.p[0],y-h.p[1]);
+            if (d<nearest) { hit=h; nearest=d; }
+        } else if (x>=h.x && x<h.x+h.w && y>=h.y && y<h.y+h.h) hit=h;
+    }
+    if (hit && !hit.p && !hit.unit) return action(hit.key);
+    let key;
+    if (hit) {
+        key=hit.key;
+        if (hit.k!==undefined) point=hit.k;
+        if (hit.unit && Math.abs(x-hit.x-45)>30) {
+            const v=hit.value+(x>hit.x+45?1:-1)*hit.unit;
+            const before=song;
+            song=edit(song,selected,key,key==="time"?v/100:v,point);
+            return publish(before);
+        }
+    } else if (r>=26 && r<41) {
+        beat=Math.round(b)%4;
+        const g=song.gestures.find(item=>Math.floor(item.startBeat)===beat);
+        selected=g?g.id:null; point=0; mg.redraw(); return;
+    } else if (r>=41 && r<=76) {
+        const found=Groove.evaluate(song,b);
+        if (!found) {
+            const added=insertAt(song,b,step);
+            if (!added) return;
+            const before=song;
+            song=added.song; selected=added.id; point=0;
+            beat=Math.floor(active().startBeat);
+            return publish(before);
+        }
+        selected=found.id; point=0; key="move";
+    } else return;
+    beat=Math.floor(active().startBeat);
+    drag={before:song,key,hit,b,r,y,x,g:active()};
+    mg.redraw();
+}
+function ondrag(x,y,button) {
+    if (!drag) return;
+    const s=scaleFactor(), d=drag, g=d.g;
+    x/=s; y/=s;
+    if (Math.hypot(x-d.x,y-d.y)>1 || d.started) {
+        d.started=true;
+        if (d.hit && d.hit.unit) {
+            const v=d.hit.value+Math.round(d.y-y)*d.hit.unit;
+            song=edit(d.before,selected,d.key,d.key==="time"?v/100:v,point);
+        } else if (d.key==="bend") {
+            const p=g.pitch[point], dr=Math.hypot(x-80,y-80)-d.r;
+            const st=Math.sinh((radius(p.semitones)+dr-54)*Math.asinh(48)/14);
+            song=edit(d.before,selected,"bend",st,point);
+        } else {
+            d.last=unwrap(beatAt(x,y),d.last===undefined?d.b:d.last);
+            const base=d.key==="end"?endOf(g):g.startBeat;
+            song=edit(d.before,selected,d.key,base+d.last-d.b,point,step);
+        }
+        beat=Math.floor(active().startBeat);
+        mg.redraw();
+    }
+    if (!button) { drag=null; publish(d.before); }
+}

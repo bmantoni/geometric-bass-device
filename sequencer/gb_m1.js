@@ -203,6 +203,7 @@ function commit(next, save) {
     current = next;
     bank = 1-bank;
     if (save) outlet(2, encodeURIComponent(text));
+    if (typeof displayGroove === "function") return displayGroove(text);
     const b = current.gestures.find(g => g.id === "b");
     outlet(3, ["set", b ? "Slide note " + b.note : "No slide"]);
 }
