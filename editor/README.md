@@ -1,11 +1,11 @@
 # GB Radial · issue #3
 
-Sequence audition build for Live 12.4.17 and bundled Max 9.1.5 on Windows.
+M1 release for Live 12.4.17 and bundled Max 9.1.5 on Windows.
 The original dock rendered in Live. Its default Lab trace captured five notes
 and two glides, each with 168 bends down to -1.986 st and a return to center.
 In Live, the user confirmed that Expand opened the large ring and pitch graph,
 and that resizing, closing and reopening worked. Saved Set recall passed for the edited one-bar example below.
-These Live results predate the sequence and drag-preview changes.
+For live drag and multi-bar results see [sequence recall](#sequence-lab-recall-in-live-12417). Host measurements used the Lab export. The standard export omits the UDP trace and passed offline graph checks.
 Run `python editor/build.py` from the repository root with Python 3.10+.
 Copy **GB Radial.amxd**, **gb_radial_ui.js** and **gb_radial_engine.js** together into
 the User Library's Presets/MIDI Effects folder. Load the effect before Serum 2
