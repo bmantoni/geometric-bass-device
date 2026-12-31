@@ -64,11 +64,39 @@ Resampling tracks were recording fixtures. No UI automation.
 | Wide trace | 11 channel 2 notes, 11 simultaneous channel 3 notes. Four ramps of 267 nonzero updates reaching +1.998 st. |
 | Fine trace | 8 channel 2 notes, no reference voice. Three ramps of 43 nonzero updates reaching +0.252 st. |
 | Cleanup | Both pre-output traces ended with all notes released and bend centered. |
-| Timing | Repeating three-note order after startup. Wide trace includes two additional attacks before the regular sequence during record startup. Check count-in and PPQ changes in the transport matrix. No drift claim. |
-| Controls | Live read back Root 36 and Enable on. Bend 0.25 was passed correctly but displayed as 0. Float display style added after capture, pending host recheck. |
-| Audio | Both takes recorded. File access blocked while Set loaded. Pitch isolation, synth settings and listening pending. |
+| Timing | Repeating three-note order after startup. Wide trace includes two additional attacks before the regular sequence during record startup. The saved wide clip starts 1.344 s into the WAV. Both extra attacks precede that start. No drift claim. |
+| Controls | Live read back Root 36 and Enable on. Bend 0.25 was passed correctly but displayed as 0. Float style added after capture. Live read back 0.25 on the updated lab device. |
+| Audio | Both WAVs measured after unloading. Initial pitch isolation and range checks failed. See below. |
 
 These are raw messages at the input of iter/midiout. The bend figures use
 the intended 48-semitone range. They do not establish downstream MPE.
 The release-only device still needs a clean load check. No fallback
 conclusion or M0.2 completion claim yet.
+
+
+### Initial Serum capture, 120 BPM
+
+Live stored MpeEnabled=true on the Max device and the Serum PluginDevice.
+Serum's internal menu state during this run is unknown. The nested VST3
+preset metadata has a separate MpeEnabled=0. Do not use this preset field
+as proof of the plug-in's runtime state.
+
+The saved wide Arrangement clip has LoopStart 2.688 beats with a linear
+120 BPM map. Skip the preceding 1.344 s in the raw WAV. For these takes use
+`python lab/check_groove.py --start 1.344 --bars 2 "wide.wav"` and
+`python lab/check_groove.py --bars 2 "fine.wav"` with the actual paths.
+The checker uses 120 ms Hann windows and a 0.05 Hz search grid. Grid
+spacing is not a measurement accuracy claim. Ignore the reference band
+when Witness is off.
+
+| Signal | First pulse at 0.20 s | Late slide at 0.88 s, bars 1 / 2 | Expected near 0.88 s |
+| --- | ---: | ---: | ---: |
+| Wide bass | 65.40 Hz | 65.60 / 65.65 Hz | 71.6 Hz |
+| Wide reference | 233.05 Hz | 233.95 / 233.95 Hz | 233.08 Hz |
+| Fine bass | 65.40 Hz | 65.45 / 65.45 Hz | 66.15 Hz |
+
+The wide reference moved with the bass. This is consistent with a shared
+bend using roughly ±2 st sensitivity. It does not establish the cause.
+The middle of beat three (1.1–1.4 s) was silent in both bars of each take.
+Recheck with the synth's internal MPE switch confirmed before deciding
+whether a mono fallback is needed.

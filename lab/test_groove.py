@@ -1,7 +1,8 @@
 import tempfile
 import unittest
 from pathlib import Path
-from check_groove import trace
+from unittest.mock import patch
+from check_groove import audio, trace
 
 
 class Lifecycle(unittest.TestCase):
@@ -27,3 +28,13 @@ class Lifecycle(unittest.TestCase):
     def test_wrong_channel(self):
         with self.assertRaises(ValueError):
             self.check((145,36,84), (226,43,64), (129,36,0))
+
+class CaptureAlignment(unittest.TestCase):
+    @patch("builtins.print")
+    @patch("check_groove.peak", return_value=(.03, 65.4))
+    @patch("check_groove.read_left", return_value=(48000, [0.] * (48000 * 5)))
+    def test_skip_preroll(self, read, peak, output):
+        audio(Path("take.wav"), start=1.344, bars=2)
+        centers = [round(call.args[2], 3) for call in peak.call_args_list[::2]]
+        self.assertEqual(centers, [1.544, 2.024, 2.124, 2.224,
+                                   3.544, 4.024, 4.124, 4.224])

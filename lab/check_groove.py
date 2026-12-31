@@ -1,7 +1,7 @@
 """Check 120 BPM lab captures. Use a sustained init sound and no other tracks."""
 import csv
 import math
-import sys
+import argparse
 from pathlib import Path
 from measure import read_left
 
@@ -25,13 +25,19 @@ def peak(rate, samples, center, low, high):
     return max((strength(i/20), i/20) for i in range(low*20, high*20+1))
 
 
-def audio(path):
+def audio(path, start=0, bars=1):
     rate, samples = read_left(path)
-    for t in (.20, .68, .78, .88):
-        bass = peak(rate, samples, t, 56, 82)
-        witness = peak(rate, samples, t, 220, 267)
-        print(f"{t:.2f}s   {bass[1]:.2f} Hz ({bass[0]:.5f})   {witness[1]:.2f} Hz ({witness[0]:.5f})")
-    print("Rest peak", max(map(abs, samples[rate*11//10:rate*14//10])))
+    for bar in range(bars):
+        origin = start + 2 * bar
+        print(f"Bar {bar+1} at {origin:.4f}s, bass and reference band (amplitude)")
+        for t in (.20, .68, .78, .88):
+            bass = peak(rate, samples, origin+t, 56, 82)
+            witness = peak(rate, samples, origin+t, 220, 253)
+            print(f"{t:.2f}s   {bass[1]:.2f} Hz ({bass[0]:.5f})   {witness[1]:.2f} Hz ({witness[0]:.5f})")
+        rest = samples[round(rate*(origin+1.1)):round(rate*(origin+1.4))]
+        if len(rest) < round(.30*rate)-1:
+            raise ValueError("incomplete rest")
+        print("Rest peak", max(map(abs, rest)))
 
 
 def trace(path):
@@ -76,7 +82,16 @@ def report(path):
 
 
 if __name__ == "__main__":
-    for name in sys.argv[1:]:
-        path = Path(name)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--start", type=float, default=0, help="Arrangement start in raw WAV seconds")
+    parser.add_argument("--bars", type=int, default=1)
+    parser.add_argument("files", type=Path, nargs="+")
+    args = parser.parse_args()
+    if args.start < 0 or args.bars < 1:
+        parser.error("expected nonnegative offset and at least one bar")
+    for path in args.files:
         print(path.name)
-        (report if path.suffix.lower() == ".csv" else audio)(path)
+        if path.suffix.lower() == ".csv":
+            report(path)
+        else:
+            audio(path, args.start, args.bars)
