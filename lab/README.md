@@ -96,7 +96,7 @@ The standard record_section shortcut aborted too early on this setup.
 | Probe A | UDP receiver observed 36/80 at 15:00:44.129 UTC and 36/0 at 15:00:45.129 UTC. Separate playback from the recording. Elapsed 1000 ms matches two beats at 120 BPM. |
 | Capture A | Two record_section attempts returned Playback was not confirmed. Temporary tracks cleaned up. Direct Arrangement recording with a muted Resampling track worked after waiting for actual transport advance. Take at 09:59:31 local, 12.715 beats. WAV initially locked. Both captures measured after unloading the Set. |
 | Preview and B | Operator completed Preview and save. User Library AMXD contains + -17. Replay with Preview off in the same Set and same track instance produced 43/80 at 15:11:34.515 UTC and 43/0 at 15:11:35.516 UTC (1000 ms monotonic). No reload or routing changes needed. Recorded to Lab Capture B at 10:11:29 local, 11.819 beats. |
-| Listening | Preview steps completed by operator. Subjective pitch comparison not reported. No MPE or drift test in this lab. |
+| Listening | Operator confirmed hearing the higher note in Max Preview. No MPE or drift test in this lab. |
 
 ### Post-Serum measurements
 

@@ -4,7 +4,7 @@
 
 An Ableton Live composition and engineering environment for hypnotic psychedelic bass grooves, with an original radial gesture editor and a planned kick/bass alignment scope.
 
-> Project status: M0.1 in progress. The [edit and replay lab](lab/README.md) includes a test MIDI effect. The composer and MPE integration are pending.
+> Project status: M0.1 verified. Next up is M0.2, the audible prototype. The [edit and replay lab](lab/README.md) includes a test MIDI effect. The composer and MPE integration are pending.
 
 ## Vision
 
