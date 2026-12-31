@@ -48,7 +48,7 @@ change during a held note could send the release to the wrong pitch.
    disarm and save. Check for one pitch 36 at velocity 80 then 36 at 0.
    Confirm the note has ended before opening the editor. The probe sends
    no bend. If any external bend is active, return it to center first.
-2. With transport stopped, click the probe's Edit button in Live. Switch
+2. With transport stopped, right-click the **GB Probe** device title bar in Live and choose **Edit in Max**. Switch
    from Presentation to Patching Mode, unlock and edit the object
    `+ -24` to `+ -17`. Lock, enable Max Preview and replay from beat
    zero without recording. Listen for the higher note. Stop after release,
