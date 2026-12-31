@@ -76,3 +76,27 @@ entirely after one +1 edit. The check compares pre-output messages, not
 audio or timing. It requires a complete slide and does not support a
 mid-take edit. Live showed Groove as a numeric parameter, so verify that
 the encoded JSON actually survives save/reopen before relying on recall.
+
+## Playback and live edit (original lab build)
+
+Same desktop. Operator confirmed MPE in Live and Serum 2. On the 100 BPM
+baseline, the timed CSV covers five attacks and two complete slides
+(390 bend updates matched by compare_gesture.js). The WAV is longer.
+At 138 BPM the operator pressed +1 during the second gesture and confirmed
+the expected display and audible change. The pre-output trace shows 59
+attacks, balanced releases and final center. At receiver time 38.641 s,
+the sequence was note 36 off, center, note 37 on at velocity 96, bend
+data 124/61. This followed bend 127/61 on the original note. A separate
+ordered lookup against the compiled curve matched all 2762 nonzero
+updates allowing skipped ticks and continuing through that handoff.
+Subsequent complete bars had 36/37/36. This confirms the MIDI edit and
+operator check, not audio measurements. Inspect raw WAVs with
+`python lab/measure_gesture.py take.wav --bpm BPM --bars N --start SECONDS`
+using the actual saved clip offset, especially after count-in.
+
+Max logged a bad number warning for the encoded JSON during that edit.
+The original lab build cannot be relied on for recall. The second build
+uses pattr saved_object_attributes for parameter enablement and a stored
+blob instead of setting parameter_enable in the object text. Its script
+is unchanged. Verify the new build by editing the slide, saving and
+reopening before declaring persistence functional.

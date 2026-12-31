@@ -17,6 +17,10 @@ class MaxGraph(unittest.TestCase):
             boxes = {item["box"]["id"]:item["box"] for item in p["boxes"]}
             self.assertEqual(len(boxes), len(p["boxes"]))
             self.assertEqual(p["is_mpe"], 1)
+            state = boxes["state"]
+            self.assertEqual(state["saved_object_attributes"]["parameter_enable"], 1)
+            self.assertEqual(state["saved_attribute_attributes"]["valueof"]["parameter_type"], 3)
+            self.assertEqual(state["text"], "pattr gbstate")
             self.assertEqual("udp" in boxes, trace)
             edges = []
             for line in p["lines"]:

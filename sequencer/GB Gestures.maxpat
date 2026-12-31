@@ -801,16 +801,24 @@
       {
         "box": {
           "id": "state",
-          "text": "pattr gbstate @parameter_enable 1 @thru 2",
+          "text": "pattr gbstate",
           "maxclass": "newobj",
           "numinlets": 1,
           "numoutlets": 3,
           "patching_rect": [
             860,
             365,
-            301,
+            105,
             22
           ],
+          "restore": [
+            "empty"
+          ],
+          "saved_object_attributes": {
+            "parameter_enable": 1,
+            "parameter_mappable": 0,
+            "thru": 2
+          },
           "varname": "gbstate",
           "saved_attribute_attributes": {
             "valueof": {

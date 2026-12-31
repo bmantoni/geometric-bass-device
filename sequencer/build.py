@@ -62,7 +62,10 @@ def graph(trace=False):
     wire("init","state",1)
     wire("init","default")
     wire("default","editor")
-    box("state","pattr gbstate @parameter_enable 1 @thru 2",860,365,1,3,
+    # Enable parameter storage as an object attribute at creation. Adding
+    # @parameter_enable in the text initialized an automatable float in Live.
+    box("state","pattr gbstate",860,365,1,3, restore=["empty"],
+        saved_object_attributes={"parameter_enable":1, "parameter_mappable":0, "thru":2},
         varname="gbstate", saved_attribute_attributes={"valueof":{
             "parameter_longname":"Groove", "parameter_shortname":"Groove",
             "parameter_type":3, "parameter_invisible":1}})
