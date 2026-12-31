@@ -27,7 +27,7 @@ The native graph sends channel 2 note-on, 14-bit bend (LSB first), note-off
 and center. On stop or disable it releases the latched note. Entering a
 window midway plays its remainder. Seeking within the same window retains
 the active voice and recomputes bend. Stop before reloading the patch.
-Loop discontinuities, host bypass and persistence still require M0.3 checks.
+See [M0.3 verification](../docs/verification.md) for the tested loop and persistence behavior. Host bypass during a held note remains untested.
 
 ## Lab variants
 
@@ -70,7 +70,7 @@ Resampling tracks were recording fixtures. No UI automation.
 
 These are raw messages at the input of iter/midiout. The bend figures use
 the intended 48-semitone range. They do not establish downstream MPE.
-The release-only device still needs a clean load check in M0.3.
+The release-only device subsequently passed the M0.3 clean load check.
 
 
 ### Initial Serum capture, 120 BPM
@@ -154,6 +154,5 @@ to the root within the 0.5 Hz tolerance. This short check cannot establish
 long-run timing or drift.
 
 The operator heard a much clearer glide after enabling MPE in Serum.
-Offline verification passed 14 lab and 3 prototype tests. M0.3 still
-requires the transport matrix, release build without helpers, persistence
-and a separate groove audition.
+Offline verification passed 14 lab and 3 prototype tests. The subsequent release checks are recorded in
+[M0.3 verification](../docs/verification.md).

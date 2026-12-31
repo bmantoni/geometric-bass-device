@@ -76,3 +76,58 @@ Live confirmed all three before saving. Save as Drift 138.als, switch
 to an empty Set and reopen it. With playback stopped, compare the
 reloaded chain and parameters before editing anything. The device
 activator should still be on even though the internal Enable is off.
+
+## Release results
+
+**Pass on the tested setup, 2026-12-31.** The clean release had no
+trace helper, analyzer or source clip. No Max editor or Preview was used.
+The 138 BPM capture was made before changing the controls for recall.
+
+### Recorded audio
+
+The saved clip starts 0.6133332813 beats into the raw WAV. The linear
+warp map gives 0.266666644 seconds at 138 BPM. Measure from that offset,
+without fitting the start to a detected attack. Run the command below
+on the local WAV in Samples/Recorded. Repeat with --bars 34 for the
+extended check.
+
+~~~text
+python lab/drift.py "GB Drift 138 0001 [2026-12-31 103946].wav" --start 0.266666644 --bars 32
+~~~
+
+| First 32 complete bars | Observed | Acceptance |
+| --- | ---: | ---: |
+| Separate pulses | 96 | 96 |
+| Maximum absolute onset error | 2.997 ms | ≤15 ms |
+| Maximum absolute release error | 11.659 ms | ≤25 ms |
+| Largest corresponding onset shift, bar 1 to 32 | 0.981 ms | ≤3 ms |
+| 64 short pulse frequencies | 65.25–65.50 Hz | 65.41 ±0.50 Hz |
+| 32 slide midpoint frequencies | 69.20–69.30 Hz | 69.30 ±0.50 Hz |
+
+The mean signed change in onset error from bar 1 to 32 was −0.113 ms.
+The estimated trend was +0.0073 ms/bar. No cumulative drift beyond the
+test threshold, missing release or stale pitch was detected. Extending
+the same check to 34 complete bars yielded 102 pulses and a maximum
+corresponding first-to-last onset shift of 0.617 ms. The final partial
+bar was excluded. The long-run result applies to 138 BPM only.
+
+### Reopened Set
+
+The operator saved Drift 138.als, switched Sets and reopened it. The
+bridge read back a new Set instance at 138 BPM with playback stopped.
+Geometric Bass still preceded Serum 2 on the same track. Device On was
+on, Root was 39, Bend was −1.25 and Enable was off. The saved Set had
+MPE enabled on both devices. No routing or control edits were needed.
+To audition the recorded settings again, use Root 36, Bend +2 and
+Enable on. The recording track is muted.
+
+### Listening and scope
+
+The operator heard a consistent groove throughout the run with no clicks
+or stuck notes. The [M0.2 isolation test](../prototype/README.md#verified-repeat)
+separately establishes independent pitch movement. The transport trace
+gap above limits event-level claims across the live seek and edits.
+Host bypass mid-note and longer tests at other tempos remain untested.
+
+Offline regression suite at verification: 19 lab tests and 3 prototype
+tests passed. Private Set files, WAVs and trace logs remain outside Git.
