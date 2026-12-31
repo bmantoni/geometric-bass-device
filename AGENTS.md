@@ -15,6 +15,7 @@ Read README.md and docs/architecture.md before making substantive changes. GitHu
 
 ## Development workflow and evidence
 
+- Follow [the development plan](docs/development.md). Prefer the Live API/Object Model or Ableton Extensions SDK for Live automation. Use Computer Use only as a last resort and document the gap. Never use UI timing as measurement evidence.
 - Keep each change focused on its issue and document material design deviations.
 - Write automated tests where behavior can be tested independent of Live (schema, curve evaluation, event planning, serialization, transformations).
 - Record real Live/Max/Serum setup, steps, results and known limits for host-specific manual checks. If the development environment cannot run Live/Serum, explicitly mark those checks pending and provide exact steps for user audition; do not report success based on mocks.

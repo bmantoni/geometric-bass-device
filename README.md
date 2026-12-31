@@ -63,6 +63,10 @@ The analyzer would return captured visualization data to the composer. A selecte
 
 M0 is deliberately small. A working, audible single-track integration is the first gate; do not build a polished sequencer before it works. M2 is gated by real sidechain, pairing and timing evidence. Milestone ordering is a priority guide, not a promise that all features are feasible.
 
+### Starting M0
+
+Follow the [implementation and test plan](docs/development.md) for #1. First prove an edit and replay cycle in one reusable Live Set, then build the groove and verify it in Serum 2. Prefer the Live API or Extensions SDK for host automation. Reserve Computer Use for gaps in those interfaces.
+
 ## Technical direction
 
 Max for Live, initially Windows + Ableton Live + Serum 2. Use native Max transport and MIDI objects for timing-critical events, with a testable model and JavaScript/custom graphics (e.g., jsui/mgraphics) where suitable. Keep editable sources, configuration, reproducible export steps and validation evidence in Git.
