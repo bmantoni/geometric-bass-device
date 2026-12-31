@@ -1,0 +1,91 @@
+# M2 input and passthrough lab · issue #4
+
+This is a measurement device. It does not yet communicate with the composer
+or provide a phase display. Keep the M1 release separate.
+
+## Setup
+
+1. Use Python 3.10+ from the repository root. Run `python analyzer/build.py`
+   and `python -m unittest discover -s analyzer`. The AMXD contains the same
+   graph as the editable Max patch. Copy **GB Input Lab.amxd** and
+   **gb_input_lab.js** together to User Library/Presets/Audio Effects.
+2. Create `D:/dev/bass-device/m2-captures/` outside the checkout. For a
+   different path edit the folder constant in the script before loading.
+   Keep local audio, routing reports and Sets private.
+3. Put the probe immediately after Serum 2 on the bass track. The two main
+   channels go directly from plugin~ to plugout~. The four inputs feed
+   meters and one interleaved float32 sfrecord~. Channels 3–4 have no
+   connection to plugout~. There is no cross-device audio bus.
+4. With transport stopped, change Inspect from 0 to 1 then back to 0.
+   Read the newest inputs-*.json in the capture folder. Source is the
+   **one-based** position of the desired track in the second input's
+   available_routing_types list. Inspect again after setting Source. Tap is
+   the one-based position in available_routing_channels. Select Post FX and
+   inspect again to confirm. These numbers depend on the current Set.
+   Zero sends no request. To disconnect, choose the listed No Input entry.
+   Never automate these lab controls. Check the actual route after reopening.
+5. Capture 0 → 1 opens a timestamped four-channel WAV and starts after a
+   short file-open delay. It stops after about ten seconds or on return to 0.
+   Reset Capture and Inspect to 0 before saving. Do not infer timing from
+   capture start, UI, MIDI trace dates or controller round trips.
+
+Live 12.4.17 with Max 9.1.5 exposed two stereo inputs via
+[MaxDevice.audio_inputs](https://docs.cycling74.com/apiref/lom/maxdevice/).
+The optional AbletonMCP generic device routing query returned no sidechain.
+The device uses [DeviceIO](https://docs.cycling74.com/apiref/lom/deviceio/)
+on input index 1 instead. Live offered Pre FX, Post FX and Post Mixer for
+Kick 2. Post Mixer was initially selected. Post FX was set and read back.
+The main pair's extra routing remained No Input. See also the
+[Max for Live audio limitations](https://docs.cycling74.com/userguide/m4l/live_limitations/).
+
+## Observations at 48 kHz, Focusrite USB ASIO, 512-sample I/O buffers
+
+- **M2 Input Lab.als** at 120 BPM, GB Sequence Lab → Serum 2 → GB Input Lab
+  with Kick 2 Post FX. A 479,744-frame recording had bass L/R peaks of
+  0.488 and kick L/R peaks of 0.607. The left kick crossed 0.3 twenty times
+  after a 25 ms quiet interval, exactly 24,000 samples apart. The bass
+  had seven distinct attacks and long silent sections while the kick
+  continued. This establishes independent inputs. It does not quantify
+  Serum latency or imply oscillator phase lock.
+- **Reference Set** at 120 BPM, two audio tracks, both faders down, same
+  Session scene. Two probes in series on Ref bass both receive Ref kick
+  Post FX. Across eight and twelve usable pulse pairs respectively, both
+  probes measured the programmed +37 samples and +90 degrees at 125 Hz
+  with zero measured residual. Matching the takes by kick only gave
+  379,392 overlapping frames. Peak absolute differences were zero for
+  both main channels with identical reference samples. This tests the
+  first probe's passthrough in this configuration. No guarantee applies
+  to other rates, buffers, routing, monitoring or plugin chains.
+
+## Repeat the reference check
+
+Run `python analyzer/measure.py render ../m2-captures --rate 48000` once
+per sample rate. Existing files are protected. Generate matching-rate files
+for each host rate. The left channels carry opposite polarity pulses and
+the right channels carry gated sine waves. The test clips last four seconds.
+Load ref-kick and ref-bass on separate audio tracks at 120 BPM. Keep both
+track faders down. Route both probes as above. Start both captures before
+launching the scene. Wait for the take to finish. In these examples A.wav
+and B.wav stand for the files from the first and second probes.
+
+~~~text
+python analyzer/measure.py align A.wav
+python analyzer/measure.py align B.wav
+python analyzer/measure.py null A.wav B.wav
+python analyzer/measure.py summary real-kick-and-bass.wav --threshold 0.3
+~~~
+
+The phase measurement uses a common window inside the sine gate. The
+threshold summary is specific to this real kick and is not a general onset
+detector. The null comparison aligns on the largest positive reference
+pulse. Use matching clip passes and reject mismatched reference windows.
+Offline fixture tests at 44.1, 48 and 96 kHz include a deliberate one-sample
+error, kick leakage and a missing kick. Only 48 kHz has been tested in Live.
+
+## Open work
+
+Repeat across buffers, rates, latency, monitoring, delay compensation and
+track offsets. Test loss and reload of the route. Add bounded per-beat
+frames including the next onset, identity-scoped control-message pairing,
+staleness and duplication tests, a diagnostic display and performance
+checks before drawing conclusions about phase in the composer.
