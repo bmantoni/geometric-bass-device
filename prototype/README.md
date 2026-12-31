@@ -100,3 +100,29 @@ bend using roughly ±2 st sensitivity. It does not establish the cause.
 The middle of beat three (1.1–1.4 s) was silent in both bars of each take.
 Recheck with the synth's internal MPE switch confirmed before deciding
 whether a mono fallback is needed.
+
+### Repeat with Serum MPE switched on
+
+The operator found MPE off inside the fresh Serum 2 instance and enabled
+it before the repeat. The updated lab device displayed 2.00 and 0.25.
+Each trace contains eight channel 2 notes, matching releases and three
+ramps. Wide reached 1.998 st with 267 nonzero updates per ramp, fine
+reached 0.252 st with 43. Both returned to center. The wide test also
+used a simultaneous channel 3 reference.
+
+Run the following on the two raw takes, supplying --start in seconds if
+a file has preroll. Use the init sound, 120 BPM and MIDI 36.
+
+~~~text
+python lab/check_groove.py --bars 2 --check wide "wide.wav"
+python lab/check_groove.py --bars 2 --check fine "fine.wav"
+~~~
+
+Before reading the new WAVs, the following tolerances were chosen for
+this fixture. The root and three slide windows must agree with the linear
+pitch plan within 0.50 Hz for wide and 0.20 Hz for fine. The wide reference
+must stay within 0.35 Hz of 233.08 Hz with at least 40% of the bass peak
+amplitude. The bass peak must reach 0.001 and the middle rest must remain
+below or equal to 0.0001 in absolute sample units. These bounds allow for
+spectral window averaging while distinguishing the intended movement
+from the earlier global response. Both original takes failed the new check.

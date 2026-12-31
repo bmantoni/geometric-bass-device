@@ -25,19 +25,46 @@ def peak(rate, samples, center, low, high):
     return max((strength(i/20), i/20) for i in range(low*20, high*20+1))
 
 
-def audio(path, start=0, bars=1):
+TIMES = (.20, .68, .78, .88)
+
+
+def verify(points, mode):
+    """Check a single 120 BPM bar of the init-sound fixture only."""
+    if len(points) != len(TIMES) or mode not in ("wide", "fine"):
+        raise ValueError("expected four windows and a wide or fine take")
+    depth, tolerance = (2, .50) if mode == "wide" else (.25, .20)
+    root = 440 * 2**(-33/12)
+    reference = 440 * 2**(-11/12)
+    for t, ((level, hz), (other, ref)) in zip(TIMES, points):
+        fraction = max(0, (t - .60) / .36)
+        target = root * 2**(depth * fraction / 12)
+        if level < .001 or abs(hz - target) > tolerance:
+            raise ValueError(f"bass at {t}s expected {target:.2f} Hz, got {hz:.2f} Hz at level {level:.5f}")
+        if mode == "wide" and (other < level * .4 or abs(ref - reference) > .35):
+            raise ValueError(f"missing or shifted reference at {t}s, got {ref:.2f} Hz at level {other:.5f}")
+
+
+def audio(path, start=0, bars=1, check=None):
     rate, samples = read_left(path)
     for bar in range(bars):
         origin = start + 2 * bar
         print(f"Bar {bar+1} at {origin:.4f}s, bass and reference band (amplitude)")
-        for t in (.20, .68, .78, .88):
+        points = []
+        for t in TIMES:
             bass = peak(rate, samples, origin+t, 56, 82)
             witness = peak(rate, samples, origin+t, 220, 253)
+            points.append((bass, witness))
             print(f"{t:.2f}s   {bass[1]:.2f} Hz ({bass[0]:.5f})   {witness[1]:.2f} Hz ({witness[0]:.5f})")
         rest = samples[round(rate*(origin+1.1)):round(rate*(origin+1.4))]
         if len(rest) < round(.30*rate)-1:
             raise ValueError("incomplete rest")
-        print("Rest peak", max(map(abs, rest)))
+        silence = max(map(abs, rest))
+        print("Rest peak", silence)
+        if check:
+            verify(points, check)
+            if silence > .0001:
+                raise ValueError("unexpected audio during beat three")
+            print("PASS", check)
 
 
 def trace(path):
@@ -85,6 +112,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", type=float, default=0, help="Arrangement start in raw WAV seconds")
     parser.add_argument("--bars", type=int, default=1)
+    parser.add_argument("--check", choices=["wide", "fine"])
     parser.add_argument("files", type=Path, nargs="+")
     args = parser.parse_args()
     if args.start < 0 or args.bars < 1:
@@ -94,4 +122,4 @@ if __name__ == "__main__":
         if path.suffix.lower() == ".csv":
             report(path)
         else:
-            audio(path, args.start, args.bars)
+            audio(path, args.start, args.bars, args.check)

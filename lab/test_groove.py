@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from check_groove import audio, trace
+from check_groove import audio, trace, verify
 
 
 class Lifecycle(unittest.TestCase):
@@ -38,3 +38,22 @@ class CaptureAlignment(unittest.TestCase):
         centers = [round(call.args[2], 3) for call in peak.call_args_list[::2]]
         self.assertEqual(centers, [1.544, 2.024, 2.124, 2.224,
                                    3.544, 4.024, 4.124, 4.224])
+
+
+class PitchIsolation(unittest.TestCase):
+    def test_wide(self):
+        points = [((.03, hz), (.027, 233.1)) for hz in (65.4, 67.1, 69.3, 71.6)]
+        verify(points, "wide")
+        points[-1] = ((.03, 71.6), (.027, 233.95))
+        with self.assertRaisesRegex(ValueError, "reference"):
+            verify(points, "wide")
+
+    def test_fine(self):
+        points = [((.03, hz), (0, 0)) for hz in (65.4, 65.6, 65.9, 66.15)]
+        verify(points, "fine")
+        with self.assertRaisesRegex(ValueError, "bass"):
+            verify([points[0]] * 4, "fine")
+
+    def test_missing_reference(self):
+        with self.assertRaisesRegex(ValueError, "reference"):
+            verify([((.03, 65.4), (0, 233.1))] * 4, "wide")
