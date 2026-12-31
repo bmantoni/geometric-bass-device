@@ -1,6 +1,9 @@
 # GB Radial · issue #3
 
-First audition build for Live 12.3 and bundled Max 9 on Windows. Host checks are pending.
+Dual-view audition build for Live 12.4.17 and bundled Max 9.1.5 on Windows.
+The original dock rendered in Live. Its default Lab trace captured five notes
+and two glides, each with 168 bends down to -1.986 st and a return to center.
+The floating window and revised build still need host verification.
 Run `python editor/build.py` from the repository root with Python 3.10+.
 Copy **GB Radial.amxd**, **gb_radial_ui.js** and **gb_radial_engine.js** together into
 the User Library's Presets/MIDI Effects folder. Load the effect before Serum 2
@@ -8,6 +11,20 @@ on a MIDI track with MPE enabled and the same ±48 st range as [GB Gestures](../
 See the [script refresh procedure](../sequencer/README.md#external-script-refresh) when updating.
 No analyzer or MCP server is required. The optional GB Radial Lab export adds
 the existing local UDP trace for [lab checks](../lab/).
+
+## Floating editor
+
+Click **Expand** below Enable. The embedded Max subpatch opens at 900 × 700.
+Drag a window edge to resize. Close the window using the title bar and click
+Expand to bring it back. The dock remains editable. The pitch graph on the
+right shows the selected gesture over its own duration. Drag a dot vertically
+to change bend, or move an interior dot horizontally to change its timing.
+The graph adjusts its vertical range after release.
+
+One engine sends each committed groove to both canvases. Selection and snap
+travel directly between views on a separate outlet and never publish notes.
+The popup checks its window size every 120 ms while open. This task has no
+connection to the sequencer. Closing the window leaves the device loaded.
 
 ## Playing the ring
 
@@ -44,5 +61,13 @@ gesture, third-beat rest and late pulse. Compare a beat-zero trace with
 Move and trim the slide, change its last point, add and delete a pulse in
 the gap and try reconstructing the bar. Listen for timing changes, hanging
 notes and bend reset during edits, zoom changes and stop/start. Save, reopen,
-compare all edited values and audition again. Record which edits felt easier
+compare all edited values and audition again. Open and resize the window during playback, then close and reopen it.
+Check edits in both directions, including the pitch graph and selection.
+Record which edits felt easier
 or harder and whether the geometry suggested a new variation.
+
+With the floating window closed, the dual-view Lab build loaded ahead of
+Serum 2 and matched the example for eight notes and three complete slides
+(504 bend samples, -1.986 st minimum, releases and centers verified).
+The local test copies use GB Radial Dual Lab.amxd and gb_radial_v2.js to
+keep the first build intact. Only the UI filename reference differs.

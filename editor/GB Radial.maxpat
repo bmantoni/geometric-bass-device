@@ -920,8 +920,9 @@
             "autowatch": 0
           },
           "numinlets": 1,
-          "numoutlets": 1,
+          "numoutlets": 2,
           "outlettype": [
+            "",
             ""
           ],
           "parameter_enable": 0,
@@ -938,6 +939,362 @@
             460,
             160
           ]
+        }
+      },
+      {
+        "box": {
+          "id": "popup",
+          "maxclass": "newobj",
+          "text": "p Radial",
+          "numinlets": 1,
+          "numoutlets": 2,
+          "patching_rect": [
+            900,
+            740,
+            110,
+            22
+          ],
+          "patcher": {
+            "fileversion": 1,
+            "rect": [
+              120,
+              90,
+              900,
+              700
+            ],
+            "title": "GB Radial",
+            "toolbarvisible": 0,
+            "enablehscroll": 0,
+            "enablevscroll": 0,
+            "openinpresentation": 0,
+            "boxes": [
+              {
+                "box": {
+                  "id": "input",
+                  "maxclass": "inlet",
+                  "patching_rect": [
+                    10,
+                    735,
+                    100,
+                    22
+                  ],
+                  "hidden": 1,
+                  "numinlets": 0,
+                  "numoutlets": 1,
+                  "index": 1
+                }
+              },
+              {
+                "box": {
+                  "id": "route",
+                  "maxclass": "newobj",
+                  "patching_rect": [
+                    10,
+                    770,
+                    100,
+                    22
+                  ],
+                  "hidden": 1,
+                  "numinlets": 1,
+                  "numoutlets": 2,
+                  "text": "route expand"
+                }
+              },
+              {
+                "box": {
+                  "id": "flags",
+                  "maxclass": "message",
+                  "patching_rect": [
+                    140,
+                    770,
+                    100,
+                    22
+                  ],
+                  "hidden": 1,
+                  "numinlets": 2,
+                  "numoutlets": 1,
+                  "text": "window flags float grow close, window exec"
+                }
+              },
+              {
+                "box": {
+                  "id": "window",
+                  "maxclass": "newobj",
+                  "patching_rect": [
+                    140,
+                    810,
+                    100,
+                    22
+                  ],
+                  "hidden": 1,
+                  "numinlets": 1,
+                  "numoutlets": 2,
+                  "text": "thispatcher"
+                }
+              },
+              {
+                "box": {
+                  "id": "start",
+                  "maxclass": "message",
+                  "patching_rect": [
+                    260,
+                    770,
+                    100,
+                    22
+                  ],
+                  "hidden": 1,
+                  "numinlets": 2,
+                  "numoutlets": 1,
+                  "text": "expanded"
+                }
+              },
+              {
+                "box": {
+                  "id": "canvas",
+                  "maxclass": "v8ui",
+                  "filename": "gb_radial_ui.js",
+                  "textfile": {
+                    "filename": "gb_radial_ui.js",
+                    "flags": 0,
+                    "embed": 0,
+                    "autowatch": 0
+                  },
+                  "numinlets": 1,
+                  "numoutlets": 2,
+                  "outlettype": [
+                    "",
+                    ""
+                  ],
+                  "parameter_enable": 0,
+                  "patching_rect": [
+                    0,
+                    0,
+                    900,
+                    700
+                  ],
+                  "presentation": 0,
+                  "presentation_rect": [
+                    4,
+                    3,
+                    460,
+                    160
+                  ]
+                }
+              },
+              {
+                "box": {
+                  "id": "changes",
+                  "maxclass": "outlet",
+                  "patching_rect": [
+                    400,
+                    770,
+                    100,
+                    22
+                  ],
+                  "hidden": 1,
+                  "numinlets": 1,
+                  "numoutlets": 0,
+                  "index": 1
+                }
+              },
+              {
+                "box": {
+                  "id": "selection",
+                  "maxclass": "outlet",
+                  "patching_rect": [
+                    520,
+                    770,
+                    100,
+                    22
+                  ],
+                  "hidden": 1,
+                  "numinlets": 1,
+                  "numoutlets": 0,
+                  "index": 2
+                }
+              }
+            ],
+            "lines": [
+              {
+                "patchline": {
+                  "source": [
+                    "input",
+                    0
+                  ],
+                  "destination": [
+                    "route",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "route",
+                    1
+                  ],
+                  "destination": [
+                    "canvas",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "route",
+                    0
+                  ],
+                  "destination": [
+                    "flags",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "flags",
+                    0
+                  ],
+                  "destination": [
+                    "window",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "route",
+                    0
+                  ],
+                  "destination": [
+                    "start",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "start",
+                    0
+                  ],
+                  "destination": [
+                    "canvas",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "canvas",
+                    0
+                  ],
+                  "destination": [
+                    "changes",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "canvas",
+                    1
+                  ],
+                  "destination": [
+                    "selection",
+                    0
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "box": {
+          "id": "expand",
+          "maxclass": "message",
+          "text": "Expand",
+          "patching_rect": [
+            760,
+            705,
+            76,
+            22
+          ],
+          "numinlets": 2,
+          "numoutlets": 1,
+          "presentation": 1,
+          "presentation_rect": [
+            469,
+            82,
+            54,
+            23
+          ]
+        }
+      },
+      {
+        "box": {
+          "id": "openOrder",
+          "maxclass": "newobj",
+          "text": "t b b",
+          "patching_rect": [
+            760,
+            740,
+            76,
+            22
+          ],
+          "numinlets": 1,
+          "numoutlets": 2
+        }
+      },
+      {
+        "box": {
+          "id": "openMsg",
+          "maxclass": "message",
+          "text": "open",
+          "patching_rect": [
+            700,
+            780,
+            76,
+            22
+          ],
+          "numinlets": 2,
+          "numoutlets": 1
+        }
+      },
+      {
+        "box": {
+          "id": "openPanel",
+          "maxclass": "newobj",
+          "text": "pcontrol",
+          "patching_rect": [
+            700,
+            820,
+            76,
+            22
+          ],
+          "numinlets": 1,
+          "numoutlets": 1
+        }
+      },
+      {
+        "box": {
+          "id": "resizeMsg",
+          "maxclass": "message",
+          "text": "expand",
+          "patching_rect": [
+            810,
+            820,
+            76,
+            22
+          ],
+          "numinlets": 2,
+          "numoutlets": 1
         }
       },
       {
@@ -1962,6 +2319,126 @@
       {
         "patchline": {
           "source": [
+            "expand",
+            0
+          ],
+          "destination": [
+            "openOrder",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "openOrder",
+            1
+          ],
+          "destination": [
+            "openMsg",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "openMsg",
+            0
+          ],
+          "destination": [
+            "openPanel",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "openPanel",
+            0
+          ],
+          "destination": [
+            "popup",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "openOrder",
+            0
+          ],
+          "destination": [
+            "resizeMsg",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "resizeMsg",
+            0
+          ],
+          "destination": [
+            "popup",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "editor",
+            3
+          ],
+          "destination": [
+            "popup",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "popup",
+            0
+          ],
+          "destination": [
+            "editor",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "dial",
+            1
+          ],
+          "destination": [
+            "popup",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "popup",
+            1
+          ],
+          "destination": [
+            "dial",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
             "dial",
             0
           ],
@@ -2065,6 +2542,30 @@
           ],
           "destination": [
             "dial",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "phase",
+            0
+          ],
+          "destination": [
+            "popup",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "status",
+            0
+          ],
+          "destination": [
+            "popup",
             0
           ]
         }

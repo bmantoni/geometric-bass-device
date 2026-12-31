@@ -26,9 +26,16 @@ class RadialPatch(unittest.TestCase):
                 self.assertLess(i, boxes[a]["numoutlets"])
                 self.assertLess(j, boxes[b]["numinlets"])
                 edges.append((a, b))
-            self.assertEqual([b for a,b in edges if a=="dial"], ["editor"])
+            for view, peer in [("dial","popup"), ("popup","dial")]:
+                outputs = [(e["patchline"]["source"][1], e["patchline"]["destination"][0])
+                           for e in p["lines"] if e["patchline"]["source"][0] == view]
+                self.assertCountEqual(outputs, [(0,"editor"), (1,peer)])
+            panel = boxes["popup"]["patcher"]
+            self.assertEqual(panel["rect"][2:], [900,700])
+            self.assertEqual(sum(b["box"]["maxclass"]=="v8ui" for b in panel["boxes"]),1)
             for pair in [("sync","pos"), ("sync","limit"), ("limit","phase"),
-                         ("phase","dial"), ("status","dial"), ("editor","dial"),
+                         ("editor","popup"), ("popup","editor"), ("phase","popup"),
+                         ("status","popup"), ("openPanel","popup"), ("phase","dial"), ("status","dial"), ("editor","dial"),
                          ("editor","state"), ("restore","editor"), ("editor","publish"),
                          ("lookup","row"), ("release","center"), ("stream","out")]:
                 self.assertIn(pair, edges)

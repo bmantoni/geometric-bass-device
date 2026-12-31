@@ -18,16 +18,24 @@ function setup() {
         vm.runInContext(fs.readFileSync(__dirname+"/gb_radial_"+part+".js","utf8"),c);
         return c;
     }
-    const ui=run("ui",{mgraphics:mg,outlet:(i,[cmd,data])=>{
+    const views=[];
+    function makeView(graphics) { return run("ui",{mgraphics:graphics,outlet:(i,[cmd,data])=>{
+        if (i===1) return views.forEach(view=>{if(view.mgraphics!==graphics) view[cmd](data);});
         sent.push(cmd); engine[cmd](data);
-    }});
+    }}); }
+    const ui=makeView(mg);
+    const big=Object.create(mg);
+    big.size=[900,700];
+    const popup=makeView(big);
+    popup.large=true;
+    views.push(ui,popup);
     const engine=run("engine",{error:assert.fail,outlet:(i,v)=>{
         if (i===2) saved.push(v);
-        if (i===3) ui[v[0]](v[1]);
+        if (i===3) views.forEach(view=>view[v[0]](v[1]));
     }});
     engine.initialize();
     ui.paint();
-    return {ui,engine,sent,saved,mg};
+    return {ui,engine,sent,saved,mg,popup};
 }
 
 test("angles, full sweep and neighbor limits",()=>{
@@ -84,4 +92,55 @@ test("insert in a gap, delete, select an empty beat and reset",()=>{
     assert.equal(ui.song.gestures.length,3);
     ui.onclick(400,14);
     assert.equal(G.serialize(ui.song),G.serialize(initial));
+});
+
+test("dual views exchange focus, edits and detailed pitch without double publishing",()=>{
+    const {ui,popup,sent,saved}=setup();
+    ui.onclick(303,15);
+    assert.equal(popup.step,.25);
+    assert.equal(sent.length,0);
+    for (const size of [[900,700],[1150,740],[650,480]]) {
+        popup.mgraphics.size=size;
+        popup.paint();
+        const [x,y,s]=popup.layout().controls;
+        const pt=popup.hits.find(h=>h.key==="plot" && h.k===1).p;
+        popup.onclick(x+s*pt[0],y+s*pt[1]);
+        popup.ondrag(x+s*(pt[0]+12),y+s*(pt[1]+8),1);
+        assert.notEqual(popup.active().pitch[1].t,ui.active().pitch[1].t);
+        popup.ondrag(x+s*(pt[0]+12),y+s*(pt[1]+8),0);
+        assert.equal(G.serialize(ui.song),G.serialize(popup.song));
+    }
+    assert.equal(saved.length,3);
+    ui.paint(); ui.onclick(440,58);
+    assert.equal(popup.active().note,37);
+    assert.equal(sent.length,4);
+    popup.paint();
+    const [x,y,s]=popup.layout().ring;
+    const [a,b]=popup.polar(2.5,54);
+    popup.onclick(x+s*a,y+s*b);
+    assert.equal(ui.active().startBeat,2.5);
+    assert.equal(sent.length,5);
+});
+
+test("resize task stops on close and restarts without touching the engine",()=>{
+    const {popup,sent}=setup();
+    const wind={visible:true,size:[960,740]};
+    popup.patcher={wind}; popup.box={};
+    popup.Task=class {
+        constructor(fn,ctx) { this.tick=fn.bind(ctx); }
+        repeat() { this.running=true; }
+        cancel() { this.running=false; }
+    };
+    popup.expanded();
+    const task=popup.resizeTask;
+    task.tick();
+    assert.deepEqual(Array.from(popup.box.rect),[0,0,960,740]);
+    wind.visible=false; task.tick();
+    assert.equal(task.running,false);
+    wind.visible=true; popup.expanded();
+    assert.equal(popup.resizeTask,task);
+    assert.equal(task.running,true);
+    popup.notifydeleted();
+    assert.equal(task.running,false);
+    assert.equal(sent.length,0);
 });

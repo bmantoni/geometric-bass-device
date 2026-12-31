@@ -242,7 +242,7 @@ function pointEdit(g,k,addPoint) {
     return {pitch,k};
 }
 inlets = 1;
-outlets = 1;
+outlets = 2;
 mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
@@ -333,13 +333,99 @@ function field(x,y,key,title,value,digits,unit,enabled=true) {
     label("-",x+9,y+25,mint,14); label("+",x+81,y+25,mint,13);
     hits.push({x,y:y+14,w:90,h:22,key,value,unit});
 }
+// Only the popup receives expanded. Poll its window geometry at low priority
+// while visible. Neither transport nor MIDI depends on this task.
+var large=false, resizeTask=null;
+function expanded() {
+    large=true;
+    if (!resizeTask) {
+        resizeTask=new Task(fitWindow,this);
+        resizeTask.interval=120;
+    }
+    resizeTask.cancel();
+    resizeTask.repeat();
+    mg.redraw();
+}
+function fitWindow() {
+    const wind=this.patcher.wind;
+    if (!wind.visible) { resizeTask.cancel(); return; }
+    const [w,h]=wind.size;
+    if (w>0 && h>0 && (mg.size[0]!==w || mg.size[1]!==h))
+        this.box.rect=[0,0,w,h];
+}
+function notifydeleted() { if (resizeTask) resizeTask.cancel(); }
+
+function focusview(data) {
+    const f=JSON.parse(decodeURIComponent(String(data)));
+    if (f.selected && !song.gestures.some(g=>g.id===f.selected)) return;
+    selected=f.selected; point=f.point; beat=f.beat; step=f.step;
+    drag=null;
+    mg.redraw();
+}
+function sendFocus() {
+    outlet(1,["focusview",encodeURIComponent(JSON.stringify({selected,point,beat,step}))]);
+}
+
+// Each pane has its own transform. Retain the starting transform during drags.
+function layout() {
+    const [w,h]=mg.size;
+    const scale=Math.min(w/780,h/570,Math.max(1,w/1000));
+    const split=w-330*scale;
+    const size=Math.min(split-12*scale,h-74*scale);
+    return {scale,split,ring:[(split-size)/2,(h-size)/2,size/160],
+            controls:[split-144*scale,h/2-211*scale,scale]};
+}
+function coords(x,y,transform) {
+    const [dx,dy,s]=transform;
+    return [(x-dx)/s,(y-dy)/s];
+}
+function pane(t) { mg.save(); mg.translate(t[0],t[1]); mg.scale(t[2],t[2]); }
+
+function detail(g) {
+    label("PITCH   /   SEMITONES",307,192,soft,11);
+    rect(166,212,282,152,panel);
+    if (!g) return;
+    const span=drag && drag.key==='plot' ? drag.hit.span : Math.max(2,...g.pitch.map(p=>Math.abs(p.semitones)));
+    const py=st=>288-62*st/span;
+    path([[178,288],[436,288]],dull,1);
+    const pts=[];
+    for (let i=0;i<=128;i++) pts.push([178+258*i/128,py(Groove.pitchAt(g,i/128))]);
+    path(pts,mint,2);
+    g.pitch.forEach((p,k)=>{
+        const pos=[178+258*p.t,py(p.semitones)];
+        dot(pos,7,ink); dot(pos,5,k===point?gold:white);
+        hits.push({p:pos,key:"plot",k,span});
+    });
+    label("0%",183,379,soft); label("100%",428,379,soft);
+    label("Range  +/- "+span.toFixed(2)+" st",307,379,soft);
+    label("Drag points to shape the glide",307,407,mint,12);
+}
+function expandedPaint(g) {
+    const l=layout(), [w,h]=mg.size;
+    rect(l.split,0,1,h,panel);
+    pane(l.ring);
+    wheel(g);
+    mg.restore();
+    pane(l.controls);
+    controls(g);
+    detail(g);
+    mg.restore();
+    label("GEOMETRIC BASS    /    01 BAR",l.split/2,23*l.scale,mint,13*l.scale);
+    label("Drag arcs to move   /   Click empty space to add",l.split/2,h-22*l.scale,soft,12*l.scale);
+}
+
 function paint() {
     const s=scaleFactor();
     hits = [];
     rect(0,0,mg.size[0],mg.size[1],ink);
-    mg.save(); mg.scale(s,s);
     const g = active();
+    if (large) return expandedPaint(g);
+    mg.save(); mg.scale(s,s);
     wheel(g);
+    controls(g);
+    mg.restore();
+}
+function controls(g) {
     label("GB  /  RADIAL",205,15,mint,12);
     button(258,5,94,step===0?"Snap   OFF":step===.25?"Snap   1/16":"Snap   1/32","snap",mint);
     button(357,5,92,"Example","reset",soft);
@@ -362,13 +448,13 @@ function paint() {
         label("Drag a white point inward or outward to bend",307,96,soft);
     }
     label(ready?"Outer handles: trim    /    Drag values up or down":"Waiting for engine",307,150,soft,10);
-    mg.restore();
 }
 
 function publish(before) {
     mg.redraw();
     if (Groove.serialize(before)!==Groove.serialize(song))
         outlet(0,["replacegroove",encodeURIComponent(Groove.serialize(song))]);
+    sendFocus();
 }
 function action(key) {
     const g=active(), before=song;
@@ -387,11 +473,14 @@ function action(key) {
 }
 function onclick(x,y) {
     if (!ready) return;
-    const s=scaleFactor();
-    x/=s; y/=s;
+    const l=layout(), right=large && x>=l.split;
+    const transform=large ? (right?l.controls:l.ring) : [0,0,scaleFactor()];
+    [x,y]=coords(x,y,transform);
+    if (large && !right && x>160) return;
     const b=beatAt(x,y), r=Math.hypot(x-80,y-80);
     let nearest=8, hit=null;
     for (const h of hits) {
+        if (large && right !== (!h.p || h.key==="plot")) continue;
         if (h.p) {
             const d=Math.hypot(x-h.p[0],y-h.p[1]);
             if (d<nearest) { hit=h; nearest=d; }
@@ -408,10 +497,11 @@ function onclick(x,y) {
             song=edit(song,selected,key,key==="time"?v/100:v,point);
             return publish(before);
         }
-    } else if (r>=26 && r<41) {
+    } else if (right) return;
+    else if (r>=26 && r<41) {
         beat=Math.round(b)%4;
         const g=song.gestures.find(item=>Math.floor(item.startBeat)===beat);
-        selected=g?g.id:null; point=0; mg.redraw(); return;
+        selected=g?g.id:null; point=0; mg.redraw(); sendFocus(); return;
     } else if (r>=41 && r<=76) {
         const found=Groove.evaluate(song,b);
         if (!found) {
@@ -425,18 +515,23 @@ function onclick(x,y) {
         selected=found.id; point=0; key="move";
     } else return;
     beat=Math.floor(active().startBeat);
-    drag={before:song,key,hit,b,r,y,x,g:active()};
+    drag={before:song,key,hit,b,r,y,x,g:active(),transform};
+    sendFocus();
     mg.redraw();
 }
 function ondrag(x,y,button) {
     if (!drag) return;
-    const s=scaleFactor(), d=drag, g=d.g;
-    x/=s; y/=s;
+    const d=drag, g=d.g;
+    [x,y]=coords(x,y,d.transform);
     if (Math.hypot(x-d.x,y-d.y)>1 || d.started) {
         d.started=true;
         if (d.hit && d.hit.unit) {
             const v=d.hit.value+Math.round(d.y-y)*d.hit.unit;
             song=edit(d.before,selected,d.key,d.key==="time"?v/100:v,point);
+        } else if (d.key==="plot") {
+            const p=g.pitch[point];
+            const bent=edit(d.before,selected,"bend",p.semitones+(d.y-y)*d.hit.span/62,point);
+            song=edit(bent,selected,"time",p.t+(x-d.x)/258,point);
         } else if (d.key==="bend") {
             const p=g.pitch[point], dr=Math.hypot(x-80,y-80)-d.r;
             const st=Math.sinh((radius(p.semitones)+dr-54)*Math.asinh(48)/14);
