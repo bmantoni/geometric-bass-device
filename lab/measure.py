@@ -5,7 +5,7 @@ import struct
 from pathlib import Path
 
 
-def read_left(path):
+def read_left(path, max_seconds=10):
     with path.open("rb") as wav:
         header = wav.read(12)
         if header[:4] != b"RIFF" or header[8:] != b"WAVE":
@@ -18,7 +18,7 @@ def read_left(path):
                 if kind == 65534:
                     kind = struct.unpack_from("<H", fmt, 24)[0]
             elif name == b"data":
-                data = wav.read(min(size, 10 * rate * stride))
+                data = wav.read(min(size, math.ceil(max_seconds * rate) * stride))
                 break
             else:
                 wav.seek(size, 1)
