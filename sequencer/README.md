@@ -100,3 +100,34 @@ uses pattr saved_object_attributes for parameter enablement and a stored
 blob instead of setting parameter_enable in the object text. Its script
 is unchanged. Verify the new build by editing the slide, saving and
 reopening before declaring persistence functional.
+
+## Recorded edit evidence
+
+Both WAVs in the saved M1 Gestures Set were readable at 48 kHz. Read the
+raw left channel with 120 ms Hann windows. Use these arguments with
+lab/measure_gesture.py and the corresponding local WAV path:
+
+- M1 Base 100: `--bpm 100 --bars 3 --start 0`
+- M1 Edit 138: `--bpm 138 --bars 18 --start 0.672`. The clip starts
+  1.5456 beats into the raw file, per LoopStart and warp markers.
+
+| Take | Early slide (beat 1.38) | Late slide (beat 1.75) | First pulse |
+| --- | ---: | ---: | ---: |
+| 100 BPM, bars 1–3 | 64.75 Hz | 61.20 Hz | 65.10 Hz |
+| 138 BPM, bars 1–12 | 64.70–64.75 Hz | 61.30–61.35 Hz | 65.10 Hz |
+| 138 BPM, bars 14–18 | 68.55–68.60 Hz | 64.95–65.00 Hz | 65.10 Hz |
+
+The operator confirmed hearing and seeing the expected edit. Excluding
+the bar 13 handoff, early and late slide medians rose by approximately
+99 cents. The first pulse stayed fixed and the late pulses across the
+138 BPM take measured 64.95–65.15 Hz. Peak in the measured middle of
+beat three was zero in all 21 bars. The first pulse is about 8 cents
+below equal-tempered C at A440. Its cause has not been isolated.
+
+The M0 timing detector counted 9/9 pulses at 100 BPM. The 138 BPM raw
+recording contains a preroll note from 0.52375 to 0.676 s, with 4 ms of
+tail across the saved start. The strict 18-bar detector therefore reports
+55 rather than 54 segments. Running timing() on bars 2–18 with start
+0.672 + 4 * 60/138 gives 51/51, including the live edit, with maximum
+attack error 3.59 ms and release error 11.42 ms. Bar 13 had no gap
+longer than the 10 ms grouping threshold inside the sliding gesture.
