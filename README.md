@@ -6,7 +6,7 @@ An Ableton Live composition and engineering environment for hypnotic psychedelic
 
 > Project status: [M0.1 lab](lab/README.md) and [M0.2 per-note pitch prototype](prototype/README.md#verified-repeat) verified on Live 12.4.17 with Serum 2 VST3. [M0.3 release verification](docs/verification.md#release-results) passed on this setup.
 
-M1 is in progress. The [gesture model](model/README.md) and [sequencer](sequencer/README.md) have offline tests. Live verification is pending.
+M1 is in progress. The [gesture model](model/README.md) and [sequencer](sequencer/README.md) have offline tests. [Live editing and groove recall](sequencer/README.md#saved-groove-verification) passed on the lab device.
 
 ## Vision
 

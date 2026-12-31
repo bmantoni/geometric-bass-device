@@ -1,6 +1,6 @@
 # M1 sequencer integration spike
 
-Issue #2, following the [v1 model](../model/README.md). The first MIDI smoke test passed. Audio and edit checks are pending. Keep the verified M0 device available for comparison.
+Issue #2, following the [v1 model](../model/README.md). Lab playback, live editing and saved groove recall passed. Keep the verified M0 device available for comparison.
 
 ## Build and test
 
@@ -43,7 +43,7 @@ is silence. Stop, disable, loop wrap and rewind request a release.
 - Offline: 8 model, 4 simulated V8 adapter and 2 graph/export tests pass.
   Adapter tests exercise outgoing messages with Node's VM. They cannot
   verify Max object creation, real-time scheduling or Live state restore.
-- For the remaining checks, insert the lab effect before Serum 2 in a test Set,
+- To reproduce the host checks, insert the lab effect before Serum 2 in a test Set,
   enable MPE in both menus, and check the initial slide note reads 36.
   Use the [M0 harness](../prototype/README.md) at 100 and 138 BPM.
   Verify velocity 96, attacks at 0.25, 1.20 and 3.70, a negative bend
@@ -98,8 +98,7 @@ Max logged a bad number warning for the encoded JSON during that edit.
 The original lab build cannot be relied on for recall. The second build
 uses pattr saved_object_attributes for parameter enablement and a stored
 blob instead of setting parameter_enable in the object text. Its script
-is unchanged. Verify the new build by editing the slide, saving and
-reopening before declaring persistence functional.
+is unchanged. The revised build passed the recall test below.
 
 ## Recorded edit evidence
 
@@ -131,3 +130,33 @@ tail across the saved start. The strict 18-bar detector therefore reports
 0.672 + 4 * 60/138 gives 51/51, including the live edit, with maximum
 attack error 3.59 ms and release error 11.42 ms. Bar 13 had no gap
 longer than the 10 ms grouping threshold inside the sliding gesture.
+
+## Saved groove verification
+
+Passed on Live 12.4.17 with GB Gesture Lab 02 (9cab9f4) and the adjacent
+gb_m1.js before Serum 2 VST3. The operator clicked +1, saved M1 Recall.als,
+switched Sets and reopened it. The display still showed slide note 37.
+Live exposed only Device On and Enable. Both were on.
+
+Before any further edits, the full decoded Groove stored in the Max device
+blob matched model/example.json with only gesture b changed to MIDI 37.
+The reopened 120 BPM trace contained three full 36/37/36 bars plus the
+first two notes of the next bar. All 11 attacks used velocity 96 and
+had matching releases followed by center. Only the four MIDI 37 notes
+carried bends. All 672 nonzero updates followed the compiled plan,
+168 per slide, reaching −1.986 st before release. Playback ended stopped.
+This was a pre-output MIDI check, separate from the earlier audio captures.
+
+Run these commands from the repo root using local paths to the saved
+Set and the trace from its first playback. The read-only Set parser
+assumes the Live 12.4 Max blob layout and one M1 instance.
+
+~~~text
+python lab/check_recall.py "M1 Recall.als" 37
+node lab/compare_gesture.js m1recall.csv 37
+python lab/check_groove.py m1recall.csv
+~~~
+
+Still pending: external script refresh and the normal device without the
+trace helper. The earlier preroll and absolute tuning observations remain
+documented above.
