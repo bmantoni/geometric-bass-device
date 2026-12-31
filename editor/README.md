@@ -3,7 +3,8 @@
 Dual-view audition build for Live 12.4.17 and bundled Max 9.1.5 on Windows.
 The original dock rendered in Live. Its default Lab trace captured five notes
 and two glides, each with 168 bends down to -1.986 st and a return to center.
-The floating window and revised build still need host verification.
+In Live, the user confirmed that Expand opened the large ring and pitch graph,
+and that resizing, closing and reopening worked. Saved Set recall passed for the edited example below.
 Run `python editor/build.py` from the repository root with Python 3.10+.
 Copy **GB Radial.amxd**, **gb_radial_ui.js** and **gb_radial_engine.js** together into
 the User Library's Presets/MIDI Effects folder. Load the effect before Serum 2
@@ -71,3 +72,28 @@ Serum 2 and matched the example for eight notes and three complete slides
 (504 bend samples, -1.986 st minimum, releases and centers verified).
 The local test copies use GB Radial Dual Lab.amxd and gb_radial_v2.js to
 keep the first build intact. Only the UI filename reference differs.
+## Dual-view editing in Live
+
+The user confirmed synchronized views and audible changes to pitch and timing
+while playing, with no audible glitches or stuck notes. A subsequent 120 BPM
+Lab trace from beat zero contained 13 attacks at note 36, velocity 96, each
+released and followed by centered bend. All four complete slides had 184 bend
+events and reached -3.756 st versus -1.986 st in the example. Relative to the
+first slide, two values in slide three differed by at most two 14-bit units.
+The other slides matched exactly. Receiver timestamps put the slide onset
+422-453 ms after the first attack and duration at 375-406 ms. These are
+loopback observations, not sample-accurate timings.
+
+## Saved Set recall
+
+After a blank Set and reopening M1 Radial Recall.als, the user confirmed the
+edited geometry and curve in both views. At 120 BPM from beat zero, the two
+pre-midiout traces each contained 775 messages. All 13 notes, velocities,
+releases and bend resets matched. Each of four glides retained 184 bend
+events and reached -3.756 st. Of 736 bend values, 734 matched exactly. The
+two differences were the same two outliers in the third pre-save glide
+described above (about 1.17 cents each at ±48 st). All four post-reopen
+glides matched the first pre-save glide exactly. Receiver timestamps for
+note edges relative to the first attack of each bar differed by up to 32 ms
+between takes. This verifies recall of the edited pattern at the MIDI output
+of the lab graph. It does not establish sample timing or Serum audio fidelity.
