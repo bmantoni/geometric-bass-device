@@ -1,10 +1,11 @@
 # GB Radial · issue #3
 
-Dual-view audition build for Live 12.4.17 and bundled Max 9.1.5 on Windows.
+Sequence audition build for Live 12.4.17 and bundled Max 9.1.5 on Windows.
 The original dock rendered in Live. Its default Lab trace captured five notes
 and two glides, each with 168 bends down to -1.986 st and a return to center.
 In Live, the user confirmed that Expand opened the large ring and pitch graph,
-and that resizing, closing and reopening worked. Saved Set recall passed for the edited example below.
+and that resizing, closing and reopening worked. Saved Set recall passed for the edited one-bar example below.
+These Live results predate the sequence and drag-preview changes.
 Run `python editor/build.py` from the repository root with Python 3.10+.
 Copy **GB Radial.amxd**, **gb_radial_ui.js** and **gb_radial_engine.js** together into
 the User Library's Presets/MIDI Effects folder. Load the effect before Serum 2
@@ -34,7 +35,8 @@ connection to the sequencer. Closing the window leaves the device loaded.
 - Click a colored arc to select it. Drag its body to move the whole gesture.
   Drag the hollow outer handles to trim either end. Neighbors and bar edges are hard limits.
 - Click empty space on the ring to insert up to a quarter of a beat at MIDI 36.
-  Delete removes the selection. Example immediately replaces the entire bar.
+  Use Delete gesture or Shift-click an arc to remove it. Example immediately
+  replaces the selected bar.
 - Drag a solid point outward for higher pitch or inward for lower pitch. Radius
   uses a nonlinear scale to give more room around zero. Bend is relative to Note.
   Pt cycles through points, + Pt splits the adjacent segment and - Pt removes
@@ -44,8 +46,39 @@ connection to the sequencer. Closing the window leaves the device loaded.
   quarter beats from zero. The edge buttons adjust by 0.001 beat or 0.01 st.
   Playback uses 960 ticks per beat. Snap cycles through off, sixteenths and
   thirty-seconds for insertion and angular drags. Numerical edits remain free.
-- A drag previews on screen and publishes once on release. Save the Live Set
-  to keep the musical data. Selection and snap are temporary view settings.
+- While playing, a drag previews in both views and the MIDI plan at up to
+  25 updates per second. Release commits the final position to the Set.
+  Bends affect a sounding note. Onsets already passed and attack velocity
+  become audible on the next attack. Changes to a skipped bar stay silent.
+  Save the Live Set to retain the sequence. Selection, overlays and snap
+  are temporary view settings.
+
+## Bar sequence
+
+Expand the device. Click Duplicate below the ring to append an independent
+copy of the selected bar or + Blank to append four beats of silence.
+The eight positions are an initial limit. Click a numbered button to edit
+that bar (gold). The mint line marks the playing bar. The ring playhead
+appears when its bar plays. Bar ON/OFF skips or restores the selected
+bar without erasing it. One bar must remain enabled. Overlay shows the
+other enabled curves in gray. Shift-click targets only the current bar.
+
+Playback follows Live song position in 4/4. Enabled bars play in slot order,
+then repeat. Changing the enabled set remaps the current transport position
+immediately. A one-bar Live Arrangement loop repeats that same position,
+so leave Live looping off or loop an entire sequence for audition.
+
+The engine accepts old one-bar state and saves compact versioned sequences.
+Each slot has its own cached plan. The inactive lookup bank receives only
+changed rows before a swap. Stable slot, gesture and note identity keep a
+held voice open through pitch and timing edits until it leaves the gate.
+The playback clock, stop and rewind paths remain native Max. Preview messages
+never write pattr. Release commits even when the last preview matched exactly.
+
+Pending Live checks include holding a pitch drag through repeated passes,
+listening for retriggers, alternating distinct notes across duplicated bars,
+skipping the middle of three, checking gray overlays and Shift-click, then
+saving and reopening with a disabled bar and verifying its contents.
 
 ## Verification
 
@@ -97,3 +130,13 @@ glides matched the first pre-save glide exactly. Receiver timestamps for
 note edges relative to the first attack of each bar differed by up to 32 ms
 between takes. This verifies recall of the edited pattern at the MIDI output
 of the lab graph. It does not establish sample timing or Serum audio fidelity.
+
+## Sequence Lab baseline
+
+The user found the radial workflow faster for their intended style of
+composition. Feedback on release-only changes led to live drag previews.
+The separate GB Sequence Lab.amxd installation uses gb_radial_v3.js and
+gb_radial_seq_v3.js to preserve saved devices. On Live 12.4.17 at 120 BPM
+before Serum 2, the unedited default passed the MIDI comparison with eight
+notes, three slides, 504 bend samples and clean releases. This baseline
+does not cover active drags or a multi-bar performance.

@@ -183,6 +183,44 @@ var example = {
     }
   ]
 };
+// Both canvases and the engine use the same compact pattr representation.
+const maxBars=8;
+function singleBar(g) { return [{enabled:true, groove:g}]; }
+function enabledSlots(slots) {
+    return slots.map((slot,i)=>slot.enabled?i:-1).filter(i=>i>=0);
+}
+function packSequence(slots) {
+    const data=slots.map(({enabled,groove})=>{
+        Groove.validate(groove);
+        check(groove.lengthBeats===4,"expected four beats");
+        return [enabled,groove.gestures.map(g=>[g.id,g.startBeat,g.durationBeats,
+            g.note,g.velocity,g.interpolation||null,g.pitch.map(p=>[p.t,p.semitones])])];
+    });
+    return "bars2_"+encodeURIComponent(JSON.stringify(data));
+}
+function unpackSequence(value) {
+    const text=String(value);
+    if (!text.startsWith("bars2_")) {
+        const g=Groove.parse(decodeURIComponent(text));
+        check(g.lengthBeats===4,"expected four beats");
+        return singleBar(g);
+    }
+    const data=JSON.parse(decodeURIComponent(text.slice(6)));
+    check(Array.isArray(data) && data.length>0 && data.length<=maxBars,"bar count");
+    const slots=data.map(([enabled,items])=>{
+        check(typeof enabled==="boolean","bar switch");
+        const groove=Groove.empty();
+        groove.gestures=items.map(([id,startBeat,durationBeats,note,velocity,curve,pts])=>{
+            const g={id,startBeat,durationBeats,note,velocity,
+                pitch:pts.map(([t,semitones])=>({t,semitones}))};
+            if (curve!==null) g.interpolation=curve;
+            return g;
+        });
+        return {enabled,groove:Groove.validate(groove)};
+    });
+    check(enabledSlots(slots).length,"no playing bars");
+    return slots;
+}
 // All geometry uses a 460 x 160 design space. Beat zero points north.
 const clamp = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
 const endOf = g => g.startBeat + g.durationBeats;
@@ -248,13 +286,18 @@ mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 
 var song = example, selected = "b", point = 1, beat = 1, step = 0;
+var slots=singleBar(example), slot=0, ghosts=true, transportBeat=0;
+var pendingPreview=null;
 var phase = 0, moving = false, drag = null, hits = [], ready = false;
 const mg = mgraphics;
 const ink = [0.08,0.095,0.12], panel = [.15,.18,.215], dull = [.32,.39,.44],
     soft = [.68,.74,.78], white = [.94,.96,.97], mint = [.35,.9,.74], gold = [1,.72,.36];
 
 function syncgroove(data) {
-    song = Groove.parse(decodeURIComponent(String(data)));
+    cancelPreview();
+    slots=unpackSequence(data);
+    slot=Math.min(slot,slots.length-1);
+    song=slots[slot].groove;
     drag = null;
     ready = true;
     if (!active()) selected = song.gestures.length ? song.gestures[0].id : null;
@@ -266,6 +309,7 @@ function syncgroove(data) {
 }
 function active() { return song.gestures.find(g=>g.id===selected); }
 function playhead(v) {
+    transportBeat=v;
     phase = ((v%4)+4)%4;
     if (moving) mg.redraw();
 }
@@ -306,11 +350,15 @@ function wheel(g) {
         path([polar(b,45),polar(b,64)],soft,1);
         dot(polar(b,35),b===beat?4:3,b===beat?gold:soft);
     }
+    if (ghosts) slots.forEach((other,i)=>{
+        if (i!==slot && other.enabled)
+            for (const g of other.groove.gestures) path(arcPoints(g),[.39,.42,.46],1.2);
+    });
     for (const item of song.gestures) {
         path(arcPoints(item,54),item===g?[.48,.34,.19]:[.12,.36,.34],11);
         path(arcPoints(item),item===g?gold:mint,3);
     }
-    if (moving) {
+    if (moving && playingSlot()===slot) {
         path([polar(phase,24),polar(phase,76)],white,1.4);
         dot(polar(phase,76),2.5,white);
     }
@@ -353,17 +401,19 @@ function fitWindow() {
     if (w>0 && h>0 && (mg.size[0]!==w || mg.size[1]!==h))
         this.box.rect=[0,0,w,h];
 }
-function notifydeleted() { if (resizeTask) resizeTask.cancel(); }
+function notifydeleted() { if (resizeTask) resizeTask.cancel(); cancelPreview(); }
 
 function focusview(data) {
     const f=JSON.parse(decodeURIComponent(String(data)));
+    if (!slots[f.slot]) return;
+    slot=f.slot; song=slots[slot].groove; ghosts=f.ghosts;
     if (f.selected && !song.gestures.some(g=>g.id===f.selected)) return;
     selected=f.selected; point=f.point; beat=f.beat; step=f.step;
     drag=null;
     mg.redraw();
 }
 function sendFocus() {
-    outlet(1,["focusview",encodeURIComponent(JSON.stringify({selected,point,beat,step}))]);
+    outlet(1,["focusview",encodeURIComponent(JSON.stringify({selected,point,beat,step,slot,ghosts}))]);
 }
 
 // Each pane has its own transform. Retain the starting transform during drags.
@@ -371,8 +421,9 @@ function layout() {
     const [w,h]=mg.size;
     const scale=Math.min(w/780,h/570,Math.max(1,w/1000));
     const split=w-330*scale;
-    const size=Math.min(split-12*scale,h-74*scale);
-    return {scale,split,ring:[(split-size)/2,(h-size)/2,size/160],
+    const size=Math.min(split-12*scale,h-136*scale);
+    return {scale,split,strip:[(split-476*scale)/2,h-78*scale,scale],
+            ring:[(split-size)/2,(h-size)/2-28*scale,size/160],
             controls:[split-144*scale,h/2-211*scale,scale]};
 }
 function coords(x,y,transform) {
@@ -400,6 +451,50 @@ function detail(g) {
     label("Range  +/- "+span.toFixed(2)+" st",307,379,soft);
     label("Drag points to shape the glide",307,407,mint,12);
 }
+function playingSlot() {
+    const order=enabledSlots(slots);
+    return order[((Math.floor(transportBeat/4)%order.length)+order.length)%order.length];
+}
+function strip() {
+    const start=hits.length;
+    const only=slots[slot].enabled && enabledSlots(slots).length===1;
+    const full=slots.length===maxBars;
+    for (let i=0;i<maxBars;i++) {
+        const bar=slots[i], x=i*60;
+        rect(x,0,55,28,i===slot?gold:panel);
+        label(bar?String(i+1):"-",x+27,14,i===slot?ink:bar && bar.enabled?white:dull,14);
+        if (bar) {
+            hits.push({x,y:0,w:55,h:28,key:"slot"+i});
+            if (!bar.enabled) rect(x+7,12,8,2,i===slot?ink:dull);
+            if (moving && i===playingSlot()) rect(x,29,55,3,mint);
+        }
+    }
+    button(0,39,116,"Duplicate",full?null:"duplicate",full?dull:mint,25);
+    button(120,39,115,"+ Blank",full?null:"blank",full?dull:white,25);
+    button(240,39,115,slots[slot].enabled?"Bar ON":"Bar OFF",only?null:"toggle",only?soft:white,25);
+    button(360,39,115,ghosts?"Overlay ON":"Overlay OFF","ghosts",ghosts?mint:soft,25);
+    for (let i=start;i<hits.length;i++) hits[i].strip=true;
+}
+function selectSlot(i) {
+    slot=i; song=slots[i].groove;
+    if (!active()) selected=song.gestures.length?song.gestures[0].id:null;
+    point=0; beat=active()?Math.floor(active().startBeat):0;
+}
+function barAction(key) {
+    if (key.startsWith("slot")) selectSlot(Number(key.slice(4)));
+    if (key==="ghosts") ghosts=!ghosts;
+    if (key==="toggle") {
+        if (slots[slot].enabled && enabledSlots(slots).length===1) return;
+        slots[slot].enabled=!slots[slot].enabled;
+    }
+    if (key==="duplicate" || key==="blank") {
+        if (slots.length>=maxBars) return;
+        slots.push({enabled:true,groove:key==="blank"?Groove.empty():Groove.parse(Groove.serialize(song))});
+        selectSlot(slots.length-1);
+    }
+    if (["duplicate","blank","toggle"].includes(key)) commitView();
+    sendFocus(); mg.redraw();
+}
 function expandedPaint(g) {
     const l=layout(), [w,h]=mg.size;
     rect(l.split,0,1,h,panel);
@@ -410,8 +505,10 @@ function expandedPaint(g) {
     controls(g);
     detail(g);
     mg.restore();
-    label("GEOMETRIC BASS    /    01 BAR",l.split/2,23*l.scale,mint,13*l.scale);
-    label("Drag arcs to move   /   Click empty space to add",l.split/2,h-22*l.scale,soft,12*l.scale);
+    label("EDIT   "+(slot+1)+"      /      "+(moving?"PLAY   "+(playingSlot()+1):"STOPPED"),l.split/2,23*l.scale,mint,13*l.scale);
+    pane(l.strip);
+    strip();
+    mg.restore();
 }
 
 function paint() {
@@ -441,19 +538,50 @@ function controls(g) {
         button(231,119,33,"+ Pt","add",mint);
         const inner = point>0 && point<g.pitch.length-1;
         button(268,119,33,"- Pt",inner?"drop":null,inner?white:dull);
-        button(305,119,76,g.interpolation==="smooth"?"Smooth":"Linear","curve");
-        button(385,119,63,"Delete","delete",gold);
+        button(305,119,56,g.interpolation==="smooth"?"Smooth":"Linear","curve");
+        button(365,119,83,"Delete gesture","delete",gold);
     } else {
         label("Click the ring to add a gesture",307,72,white,14);
         label("Drag a white point inward or outward to bend",307,96,soft);
     }
-    label(ready?"Outer handles: trim    /    Drag values up or down":"Waiting for engine",307,150,soft,10);
+    label(ready?"Edit bar "+(slot+1)+"    /    "+(moving?"Playing "+(playingSlot()+1):"Stopped")+"    /    Expand for sequence":"Waiting for engine",307,150,soft,10);
 }
 
-function publish(before) {
+function commitView() {
+    slots[slot].groove=song;
+    outlet(0,["replacegroove",packSequence(slots)]);
+}
+function cancelPreview() {
+    if (pendingPreview) pendingPreview.cancel();
+    pendingPreview=null;
+}
+function draftview(data) {
+    song=Groove.parse(decodeURIComponent(String(data)));
+    if (active()) beat=Math.floor(active().startBeat);
     mg.redraw();
-    if (Groove.serialize(before)!==Groove.serialize(song))
-        outlet(0,["replacegroove",encodeURIComponent(Groove.serialize(song))]);
+}
+function previewNow() {
+    pendingPreview=null;
+    if (!drag) return;
+    const data=Groove.serialize(song);
+    if (data===drag.preview) return;
+    drag.preview=data;
+    drag.lastTime=Date.now();
+    const draft=slots.slice();
+    draft[slot]={...slots[slot],groove:song};
+    outlet(0,["previewgroove",packSequence(draft)]);
+    outlet(1,["draftview",encodeURIComponent(data)]);
+}
+function previewDrag() {
+    if (pendingPreview) return;
+    const wait=40-(Date.now()-(drag.lastTime||0));
+    if (wait<=0) return previewNow();
+    pendingPreview=new Task(previewNow,this);
+    pendingPreview.schedule(wait);
+}
+function publish(before,force=false) {
+    mg.redraw();
+    if (force || Groove.serialize(before)!==Groove.serialize(song)) commitView();
     sendFocus();
 }
 function action(key) {
@@ -471,15 +599,22 @@ function action(key) {
     }
     publish(before);
 }
-function onclick(x,y) {
+function onclick(x,y,buttonDown,cmd,shift) {
     if (!ready) return;
     const l=layout(), right=large && x>=l.split;
+    if (large && !right && y>=l.strip[1]-3*l.scale) {
+        const [sx,sy]=coords(x,y,l.strip);
+        const h=hits.find(h=>h.strip && sx>=h.x && sx<h.x+h.w && sy>=h.y && sy<h.y+h.h);
+        if (h) barAction(h.key);
+        return;
+    }
     const transform=large ? (right?l.controls:l.ring) : [0,0,scaleFactor()];
     [x,y]=coords(x,y,transform);
     if (large && !right && x>160) return;
     const b=beatAt(x,y), r=Math.hypot(x-80,y-80);
     let nearest=8, hit=null;
     for (const h of hits) {
+        if (h.strip) continue;
         if (large && right !== (!h.p || h.key==="plot")) continue;
         if (h.p) {
             const d=Math.hypot(x-h.p[0],y-h.p[1]);
@@ -489,6 +624,7 @@ function onclick(x,y) {
     if (hit && !hit.p && !hit.unit) return action(hit.key);
     let key;
     if (hit) {
+        if (shift && hit.p && hit.key!=="plot") return action("delete");
         key=hit.key;
         if (hit.k!==undefined) point=hit.k;
         if (hit.unit && Math.abs(x-hit.x-45)>30) {
@@ -513,6 +649,7 @@ function onclick(x,y) {
             return publish(before);
         }
         selected=found.id; point=0; key="move";
+        if (shift) return action("delete");
     } else return;
     beat=Math.floor(active().startBeat);
     drag={before:song,key,hit,b,r,y,x,g:active(),transform};
@@ -541,8 +678,15 @@ function ondrag(x,y,button) {
             const base=d.key==="end"?endOf(g):g.startBeat;
             song=edit(d.before,selected,d.key,base+d.last-d.b,point,step);
         }
+        // Returning to the grab point must undo even sub-tick roundoff.
+        if (Math.hypot(x-d.x,y-d.y)<1e-6) song=d.before;
         beat=Math.floor(active().startBeat);
         mg.redraw();
     }
-    if (!button) { drag=null; publish(d.before); }
+    if (button && d.started) previewDrag();
+    if (!button) {
+        cancelPreview();
+        drag=null;
+        publish(d.before,!!d.preview);
+    }
 }

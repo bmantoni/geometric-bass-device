@@ -42,6 +42,13 @@ def graph(trace=False):
     boxes = {b["box"]["id"]: b["box"] for b in patch["boxes"] if b["box"]["id"] not in obsolete}
     lines = [e for e in patch["lines"] if all(e["patchline"][k][0] in boxes
                                               for k in ("source", "destination"))]
+    # Voice identity in the lookup row now determines whether to retrigger.
+    # Preserve the independent release path on stop, rewind and cycle wrap.
+    lines = [e for e in lines if e["patchline"]["source"] != ["publish",2]]
+    boxes["publish"].update(text="t l b", numoutlets=2)
+    boxes["held"]["text"] = "i -1"
+    boxes["active"]["text"] = "sel -1"
+    boxes["clear"]["text"] = "-1"
     patch["devicewidth"] = 526
     boxes["Enable"]["presentation_rect"] = [481, 38, 23, 23]
     boxes["EnableTitle"]["presentation_rect"] = [470, 12, 54, 20]
@@ -103,13 +110,10 @@ def graph(trace=False):
 def scripts():
     model = (ROOT/"model/groove.js").read_text().replace('"use strict";', '')
     example = (ROOT/"model/example.json").read_text()
-    adapter = (ROOT/"sequencer/adapter.js").read_text()
-    shared = model + "\nvar example = " + example.strip() + ";\n"
-    return {"gb_radial_engine.js": shared + adapter + """
-function displayGroove(text) {
-    outlet(3, ["syncgroove", encodeURIComponent(text)]);
-}
-""", "gb_radial_ui.js": shared + (HERE/"dial.js").read_text() + (HERE/"view.js").read_text()}
+    shared = (model + "\nvar example = " + example.strip() + ";\n"
+              + (HERE/"sequence.js").read_text())
+    return {"gb_radial_engine.js": shared + (HERE/"engine.js").read_text(),
+            "gb_radial_ui.js": shared + (HERE/"dial.js").read_text() + (HERE/"view.js").read_text()}
 
 
 if __name__ == "__main__":

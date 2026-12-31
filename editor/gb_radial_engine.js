@@ -183,66 +183,111 @@ var example = {
     }
   ]
 };
-// Appended to groove.js and the example by build.py. Runs only on edits.
-inlets = 1;
-outlets = 4;
-var current = null;
-var bank = 0;
-
-function commit(next, save) {
-    const rows = Groove.compile(next);
-    const text = Groove.serialize(next);
-    if (current && text === Groove.serialize(current)) return;
-    const base = bank ? 0 : 65536;
-    for (let i = 0; i < rows.length; ++i) {
-        const row = rows[i] || [0,0,0,8192];
-        outlet(0, [base+i, ...row]);
+// Both canvases and the engine use the same compact pattr representation.
+const maxBars=8;
+function singleBar(g) { return [{enabled:true, groove:g}]; }
+function enabledSlots(slots) {
+    return slots.map((slot,i)=>slot.enabled?i:-1).filter(i=>i>=0);
+}
+function packSequence(slots) {
+    const data=slots.map(({enabled,groove})=>{
+        Groove.validate(groove);
+        check(groove.lengthBeats===4,"expected four beats");
+        return [enabled,groove.gestures.map(g=>[g.id,g.startBeat,g.durationBeats,
+            g.note,g.velocity,g.interpolation||null,g.pitch.map(p=>[p.t,p.semitones])])];
+    });
+    return "bars2_"+encodeURIComponent(JSON.stringify(data));
+}
+function unpackSequence(value) {
+    const text=String(value);
+    if (!text.startsWith("bars2_")) {
+        const g=Groove.parse(decodeURIComponent(text));
+        check(g.lengthBeats===4,"expected four beats");
+        return singleBar(g);
     }
-    // The native side releases the old note before changing lookup banks.
-    outlet(1, [rows.length, base]);
-    current = next;
-    bank = 1-bank;
-    if (save) outlet(2, encodeURIComponent(text));
-    if (typeof displayGroove === "function") return displayGroove(text);
-    const b = current.gestures.find(g => g.id === "b");
-    outlet(3, ["set", b ? "Slide note " + b.note : "No slide"]);
+    const data=JSON.parse(decodeURIComponent(text.slice(6)));
+    check(Array.isArray(data) && data.length>0 && data.length<=maxBars,"bar count");
+    const slots=data.map(([enabled,items])=>{
+        check(typeof enabled==="boolean","bar switch");
+        const groove=Groove.empty();
+        groove.gestures=items.map(([id,startBeat,durationBeats,note,velocity,curve,pts])=>{
+            const g={id,startBeat,durationBeats,note,velocity,
+                pitch:pts.map(([t,semitones])=>({t,semitones}))};
+            if (curve!==null) g.interpolation=curve;
+            return g;
+        });
+        return {enabled,groove:Groove.validate(groove)};
+    });
+    check(enabledSlots(slots).length,"no playing bars");
+    return slots;
+}
+// The native graph reads one bank while we patch the other at edit time.
+inlets=1;
+outlets=4;
+var committed=null, livePlan=null, bank=0;
+const pages=[[],[]], compiledBars=[], voices=new Map();
+const silentRow=[0,0,0,8192];
+
+function compileSlot(slot,index) {
+    const key=Groove.serialize(slot.groove);
+    const cached=compiledBars[index];
+    if (cached && cached.key===key) return cached.rows;
+    const rows=Groove.compile(slot.groove);
+    // A timing or bend change keeps the native gate open. A note change,
+    // different gesture, or next bar still produces a release and attack.
+    const ids=slot.groove.gestures.map(g=>{
+        const id=JSON.stringify([index,g.id,g.note]);
+        if (!voices.has(id)) voices.set(id,voices.size+1);
+        return voices.get(id);
+    });
+    for (const row of rows) if (row) row[0]=ids[row[0]-1];
+    compiledBars[index]={key,rows};
+    return rows;
 }
 
+function switchPlan(slots) {
+    const plans=slots.map(compileSlot);
+    const pagesToPlay=enabledSlots(slots).map(i=>plans[i]);
+    const page=pages[bank], base=bank*65536;
+    const ticks=Groove.PPQ*4;
+    pagesToPlay.forEach((rows,i)=>{
+        const previous=page[i];
+        if (previous===rows) return;
+        for (let t=0;t<ticks;t++) {
+            const row=rows[t]||silentRow;
+            if (previous) {
+                const old=previous[t]||silentRow;
+                if (old===row || (old[0]===row[0] && old[1]===row[1] &&
+                    old[2]===row[2] && old[3]===row[3])) continue;
+            }
+            outlet(0,[base+i*ticks+t,...row]);
+        }
+        page[i]=rows;
+    });
+    outlet(1,[pagesToPlay.length*ticks,base]);
+    bank=1-bank;
+}
+
+function applySequence(data,mode) {
+    try {
+        if (livePlan!==data) {
+            switchPlan(unpackSequence(data));
+            livePlan=data;
+        }
+        if (mode==="preview") return;
+        if (mode==="save" && committed!==data) outlet(2,data);
+        committed=data;
+        outlet(3,["syncgroove",data]);
+    } catch (e) {
+        error("GB sequence rejected: "+e.message+"\n");
+        if (committed && mode!=="restore") applySequence(committed,"restore");
+    }
+}
 function initialize() {
-    if (!current) commit(example, false);
+    if (!committed) applySequence(packSequence(singleBar(example)),"restore");
 }
-
 function restore(data) {
-    if (!data || data === "empty") return;
-    try {
-        commit(Groove.parse(decodeURIComponent(String(data))), false);
-    } catch (e) {
-        error("GB restore rejected: " + e.message + "\n");
-    }
+    if (data && data!=="empty" && data!==committed) applySequence(data,"restore");
 }
-
-function replacegroove(data) {
-    try {
-        commit(Groove.parse(decodeURIComponent(String(data))), true);
-    } catch (e) {
-        error("GB edit rejected: " + e.message + "\n");
-    }
-}
-
-function transpose(delta) {
-    try {
-        const b = current.gestures.find(g => g.id === "b");
-        if (!b) throw new Error("no gesture b");
-        commit(Groove.update(current, "b", {note:b.note + delta}), true);
-    } catch (e) {
-        error("GB transpose rejected: " + e.message + "\n");
-    }
-}
-
-function resetgroove() {
-    commit(example, true);
-}
-
-function displayGroove(text) {
-    outlet(3, ["syncgroove", encodeURIComponent(text)]);
-}
+function previewgroove(data) { applySequence(data,"preview"); }
+function replacegroove(data) { applySequence(data,"save"); }

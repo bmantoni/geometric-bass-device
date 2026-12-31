@@ -30,6 +30,11 @@ class RadialPatch(unittest.TestCase):
                 outputs = [(e["patchline"]["source"][1], e["patchline"]["destination"][0])
                            for e in p["lines"] if e["patchline"]["source"][0] == view]
                 self.assertCountEqual(outputs, [(0,"editor"), (1,peer)])
+            self.assertNotIn(("publish","idle"), edges)
+            self.assertIn(("cut","idle"),edges)
+            self.assertEqual(boxes["held"]["text"],"i -1")
+            self.assertEqual(boxes["active"]["text"],"sel -1")
+            self.assertEqual(boxes["clear"]["text"],"-1")
             panel = boxes["popup"]["patcher"]
             self.assertEqual(panel["rect"][2:], [900,700])
             self.assertEqual(sum(b["box"]["maxclass"]=="v8ui" for b in panel["boxes"]),1)

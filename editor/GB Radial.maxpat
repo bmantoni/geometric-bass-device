@@ -288,7 +288,7 @@
             50,
             22
           ],
-          "text": "i 0"
+          "text": "i -1"
         }
       },
       {
@@ -303,7 +303,7 @@
             50,
             22
           ],
-          "text": "sel 0"
+          "text": "sel -1"
         }
       },
       {
@@ -333,7 +333,7 @@
             50,
             22
           ],
-          "text": "0"
+          "text": "-1"
         }
       },
       {
@@ -626,10 +626,10 @@
       {
         "box": {
           "id": "publish",
-          "text": "t l b b",
+          "text": "t l b",
           "maxclass": "newobj",
           "numinlets": 1,
-          "numoutlets": 3,
+          "numoutlets": 2,
           "patching_rect": [
             720,
             315,
@@ -1889,18 +1889,6 @@
           ],
           "destination": [
             "publish",
-            0
-          ]
-        }
-      },
-      {
-        "patchline": {
-          "source": [
-            "publish",
-            2
-          ],
-          "destination": [
-            "idle",
             0
           ]
         }
