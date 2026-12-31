@@ -44,6 +44,26 @@ def verify(points, mode):
             raise ValueError(f"missing or shifted reference at {t}s, got {ref:.2f} Hz at level {other:.5f}")
 
 
+def check_rhythm(rate, samples, origin):
+    """Detect three separate pulses in the init-sound fixture, ignoring brief zero crossings."""
+    bar = samples[round(origin*rate):round((origin+2)*rate)]
+    if len(bar) < 2*rate-1:
+        raise ValueError("incomplete bar")
+    starts = []
+    last = -rate
+    for i, value in enumerate(bar):
+        if abs(value) > .003:
+            if i - last > .010 * rate:
+                starts.append(i / rate)
+            last = i
+    if len(starts) != 3 or any(abs(a-b) > .015 for a, b in zip(starts, (.125, .60, 1.85))):
+        raise ValueError(f"unexpected pulse starts: {starts}")
+    level, hz = peak(rate, samples, origin + 1.905, 56, 82)
+    if level < .001 or abs(hz-65.41) > .5:
+        raise ValueError(f"late pulse did not return to root: {hz} Hz")
+    return starts, hz
+
+
 def audio(path, start=0, bars=1, check=None):
     rate, samples = read_left(path)
     for bar in range(bars):
@@ -64,6 +84,8 @@ def audio(path, start=0, bars=1, check=None):
             verify(points, check)
             if silence > .0001:
                 raise ValueError("unexpected audio during beat three")
+            starts, late = check_rhythm(rate, samples, origin)
+            print("Starts (s)", [round(t, 4) for t in starts], "late pulse Hz", late)
             print("PASS", check)
 
 

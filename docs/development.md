@@ -1,6 +1,6 @@
 # Implementation and test plan
 
-This is the planned workflow for [issue #1](https://github.com/bmantoni/geometric-bass-device/issues/1). See the [lab instructions and evidence](../lab/README.md) for the completed M0.1 checks. M0.2 is next. Keep all three steps in M0.
+This is the planned workflow for [issue #1](https://github.com/bmantoni/geometric-bass-device/issues/1). See the [lab instructions and evidence](../lab/README.md) for the completed M0.1 checks. The [M0.2 prototype](../prototype/README.md#verified-repeat) passed the two-depth pitch isolation check. M0.3 is next. Keep all three steps in M0.
 
 ## M0.1 — Prove the edit and replay loop
 

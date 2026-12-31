@@ -47,7 +47,7 @@ from 65.41 toward 73.42 Hz. A global bend would also move the reference.
 For a fine test set Bend to 0.25 with Witness off. Expect a target near
 66.36 Hz. Use amplitude alongside frequency because an empty band still
 has a numerical maximum. Spectral windows report local averages, not
-endpoint estimates. MPE is pending until downstream evidence is available.
+endpoint estimates. See the [verified repeat](#verified-repeat) for downstream evidence.
 The mono diagnostic instead uses channel 1 and ±2 sensitivity. A successful
 mono test alone cannot verify MPE.
 
@@ -70,8 +70,7 @@ Resampling tracks were recording fixtures. No UI automation.
 
 These are raw messages at the input of iter/midiout. The bend figures use
 the intended 48-semitone range. They do not establish downstream MPE.
-The release-only device still needs a clean load check. No fallback
-conclusion or M0.2 completion claim yet.
+The release-only device still needs a clean load check in M0.3.
 
 
 ### Initial Serum capture, 120 BPM
@@ -98,8 +97,7 @@ when Witness is off.
 The wide reference moved with the bass. This is consistent with a shared
 bend using roughly ±2 st sensitivity. It does not establish the cause.
 The middle of beat three (1.1–1.4 s) was silent in both bars of each take.
-Recheck with the synth's internal MPE switch confirmed before deciding
-whether a mono fallback is needed.
+This initial failure prompted the controlled repeat below.
 
 ### Repeat with Serum MPE switched on
 
@@ -126,3 +124,36 @@ amplitude. The bass peak must reach 0.001 and the middle rest must remain
 below or equal to 0.0001 in absolute sample units. These bounds allow for
 spectral window averaging while distinguishing the intended movement
 from the earlier global response. Both original takes failed the new check.
+
+
+### Verified repeat
+
+**M0.2 passed on the tested setup.** Live and Serum both had MPE enabled.
+The saved Groove MPE Set shows MPE enabled on the Max and VST3 devices,
+with both Arrangement clips starting at WAV time zero. The GB MPE Lab 02
+build from 823bf4e ran with Root 36. Two bars per 48 kHz WAV passed the
+checks above. Keep the Set, WAVs and trace CSVs local.
+
+| Signal | 0.20 s | 0.68 s | 0.78 s | 0.88 s | Late pulse, 1.905 s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Wide bass, Hz | 65.40 | 67.05–67.10 | 69.30 | 71.50–71.55 | 65.40 |
+| Simultaneous reference, Hz | 233.05 | 233.05–233.10 | 233.15–233.20 | 233.20–233.30 | — |
+| Fine bass, Hz | 65.40 | 65.60 | 65.85 | 66.15 | 65.40–65.45 |
+
+The reference stayed within 0.22 Hz of target as the bass moved. The
+observed trajectories match independent per-note bending at the intended
+sensitivity. No mono fallback is needed on this configuration. The last
+slide window is centered 80 ms before release. The full ramp extrema
+come from the MIDI trace, not a sustained endpoint in the audio.
+
+An additional rhythm check added after inspection detects onsets above
+0.003 absolute amplitude, grouping gaps up to 10 ms. All four bars had
+three attacks within 1.5 ms of 0.125, 0.600 and 1.850 s (15 ms test
+tolerance). The middle rest was digitally silent. The late pulse returned
+to the root within the 0.5 Hz tolerance. This short check cannot establish
+long-run timing or drift.
+
+The operator heard a much clearer glide after enabling MPE in Serum.
+Offline verification passed 14 lab and 3 prototype tests. M0.3 still
+requires the transport matrix, release build without helpers, persistence
+and a separate groove audition.

@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from check_groove import audio, trace, verify
+from check_groove import audio, trace, verify, check_rhythm
 
 
 class Lifecycle(unittest.TestCase):
@@ -57,3 +57,18 @@ class PitchIsolation(unittest.TestCase):
     def test_missing_reference(self):
         with self.assertRaisesRegex(ValueError, "reference"):
             verify([((.03, 65.4), (0, 233.1))] * 4, "wide")
+
+
+class Rhythm(unittest.TestCase):
+    @patch("check_groove.peak", return_value=(.03, 65.4))
+    def test_three_attacks(self, peak):
+        bar = [0.] * 2000
+        for i in (125, 600, 1850):
+            bar[i:i+100] = [.02] * 100
+        self.assertEqual(check_rhythm(1000, bar, 0)[0], [.125, .6, 1.85])
+        peak.return_value = (.03, 73.4)
+        with self.assertRaisesRegex(ValueError, "root"):
+            check_rhythm(1000, bar, 0)
+        bar[1100] = .02
+        with self.assertRaisesRegex(ValueError, "starts"):
+            check_rhythm(1000, bar, 0)
