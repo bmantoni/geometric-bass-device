@@ -45,8 +45,9 @@ class MeasurementTests(unittest.TestCase):
                     int(2**22 * math.sin(2 * math.pi * 65.4 * i / rate))
                     .to_bytes(3, "little", signed=True) + bytes(3)
                     for i in range(rate)))
-            onset, peak, hz = measure(*read_left(path))
+            onset, peak, hz, last = measure(*read_left(path))
             self.assertAlmostEqual(onset, 0.25, places=3)
+            self.assertAlmostEqual(last, 1.25, places=3)
             self.assertAlmostEqual(peak, -6.02, places=2)
             self.assertAlmostEqual(hz, 65.4, places=1)
 

@@ -57,12 +57,17 @@ def measure(rate, samples):
         return a * a + b * b - coefficient * a * b
 
     frequency = max((i / 10 for i in range(450, 1151)), key=power)
-    return onset / rate, 20 * math.log10(peak), frequency
+    last = next(i for i in range(len(samples) - 1, -1, -1)
+                if abs(samples[i]) > peak * 0.1)
+    return onset / rate, 20 * math.log10(peak), frequency, last / rate
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wav", type=Path)
     rate, samples = read_left(parser.parse_args().wav)
-    onset, level, hz = measure(rate, samples)
+    onset, level, hz, last = measure(rate, samples)
+    print(f"Last 10% crossing {last:.4f} s")
+    if len(samples) > 2 * rate:
+        print(f"Absolute peak after 2 s: {max(map(abs, samples[2 * rate:])):.8f}")
     print(f"{rate} Hz, onset {onset:.4f} s, peak {level:.2f} dBFS, band peak {hz:.1f} Hz")

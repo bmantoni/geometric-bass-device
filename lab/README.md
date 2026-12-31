@@ -57,8 +57,9 @@ change during a held note could send the release to the wrong pitch.
    then 43 at 0. The input clip should still be 60. Report any extra
    refresh needed. Restore -24 the same way to return to baseline.
 3. Run `python lab/measure.py "path/to/take.wav"` for each take in
-   Samples/Recorded. If a take is locked, save and retry or export the
-   first bar from Main as an unnormalized PCM WAV. Keep recordings local.
+   Samples/Recorded. On this desktop, saving alone left both WAVs locked. Finish the
+   two runs in the same Set, save with Ctrl+S, then use Ctrl+N to
+   unload the lab Set before measuring. Reopen the saved lab for reuse. Keep recordings local.
    Expect about 65.4 and 98.0 Hz respectively (within 1 Hz for this
    sustained init sound). Confirm silence after release by listening.
 
@@ -75,12 +76,39 @@ No external Max script is loaded. Script reload is deferred until one exists.
 
 Baseline source built on 5f17b41. Host versions and setup above.
 The local Set lives under test-project beside the checkout.
+The verified refresh sequence was stop after release, edit the transpose
+in Max, audition with Preview, save in Max, disable Preview, close the
+editor, seek to beat zero and replay. The saved Arrangement still contains
+one MIDI 60 at beat 0.5 for 2 beats at velocity 80. The installed device
+is now at -17. The Git artifact stays at -24 to reproduce run A.
+
+For assisted recording, use separate muted audio tracks with Resampling
+input and monitoring off. Arm just the destination, seek to beat zero,
+enable Arrangement record and play. The immediate play response was
+unconfirmed on both recordings. Check is_playing and song position
+again before stopping. Confirm stopped, clear record mode and disarm.
+The standard record_section shortcut aborted too early on this setup.
 
 | Check | Result |
 | --- | --- |
 | Offline | Five standard-library tests passed, including binary export equality, OSC note and release decoding, malformed input, synthetic stereo PCM24 and silence. |
 | Live | Confirmed track order GB Probe then Serum 2, Arrangement beats 0–4, seek to 0, play and stop. Set saved and path read back. |
 | Probe A | UDP receiver observed 36/80 at 15:00:44.129 UTC and 36/0 at 15:00:45.129 UTC. Separate playback from the recording. Elapsed 1000 ms matches two beats at 120 BPM. |
-| Capture A | Two record_section attempts returned Playback was not confirmed. Temporary tracks cleaned up. Direct Arrangement recording with a muted Resampling track worked after waiting for actual transport advance. Take at 09:59:31 local, 12.715 beats. WAV locked by host on first read. Measurement pending. |
-| Preview and B | Manual Preview, editor save, Preview-off replay, second MIDI trace and WAV pending. |
-| Listening | Pending human audition. No MPE or drift test in this lab. |
+| Capture A | Two record_section attempts returned Playback was not confirmed. Temporary tracks cleaned up. Direct Arrangement recording with a muted Resampling track worked after waiting for actual transport advance. Take at 09:59:31 local, 12.715 beats. WAV initially locked. Both captures measured after unloading the Set. |
+| Preview and B | Operator completed Preview and save. User Library AMXD contains + -17. Replay with Preview off in the same Set and same track instance produced 43/80 at 15:11:34.515 UTC and 43/0 at 15:11:35.516 UTC (1000 ms monotonic). No reload or routing changes needed. Recorded to Lab Capture B at 10:11:29 local, 11.819 beats. |
+| Listening | Preview steps completed by operator. Subjective pitch comparison not reported. No MPE or drift test in this lab. |
+
+### Post-Serum measurements
+
+Both local 48 kHz WAVs were referenced in the saved Set. Times are seconds
+from file start on the left channel. First and last samples above 10% of
+each take's peak delimit the signal for this check.
+
+| Run | Expected Hz | Measured Hz | Peak dBFS | First | Last | Peak after 2 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A, MIDI 36 | 65.41 | 65.4 | -22.80 | 0.2503 | 1.2572 | 0 |
+| B, MIDI 43 | 98.00 | 98.0 | -22.85 | 0.2506 | 1.2574 | 0 |
+
+Both pass the 1 Hz check. The audio moved seven semitones with the edit
+and returned to silence in both takes. The two captures and MIDI traces
+verify the lab loop only. No latency or sample-accuracy conclusion follows.
