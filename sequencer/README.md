@@ -1,7 +1,6 @@
 # M1 sequencer integration spike
 
-Issue #2, following the [v1 model](../model/README.md). Host checks are
-pending. Keep the verified M0 device available for comparison.
+Issue #2, following the [v1 model](../model/README.md). The first MIDI smoke test passed. Audio and edit checks are pending. Keep the verified M0 device available for comparison.
 
 ## Build and test
 
@@ -44,7 +43,7 @@ is silence. Stop, disable, loop wrap and rewind request a release.
 - Offline: 8 model, 4 simulated V8 adapter and 2 graph/export tests pass.
   Adapter tests exercise outgoing messages with Node's VM. They cannot
   verify Max object creation, real-time scheduling or Live state restore.
-- Pending in Live: insert the lab effect before Serum 2 in a test Set,
+- For the remaining checks, insert the lab effect before Serum 2 in a test Set,
   enable MPE in both menus, and check the initial slide note reads 36.
   Use the [M0 harness](../prototype/README.md) at 100 and 138 BPM.
   Verify velocity 96, attacks at 0.25, 1.20 and 3.70, a negative bend
@@ -58,3 +57,22 @@ is silence. Stop, disable, loop wrap and rewind request a release.
   reversible label edit, starting with transport stopped. Record which
   reload action is needed on the installed host. Test the normal device
   without the trace helper. Leave issue #2 open until verified.
+
+
+## First Live smoke test
+
+On 2026-12-31, Live 12.4.17 loaded the cac04eb lab build and adjacent
+gb_m1.js on an empty MIDI track before Serum 2 VST3. Device On and Enable
+were on. A muted, beat-zero 120 BPM run produced eight attacks at MIDI 36,
+velocity 96, eight matching releases and three negative slides. Each slide
+had 168 nonzero updates reaching −1.986 st before release. All 504 bend
+updates matched the ordered 960 PPQ plan, allowing skipped scheduler ticks.
+Every release was followed by centered bend. The track was unmuted again
+with playback stopped at beat zero.
+
+For a steady take starting at beat zero, stop in a rest and run
+`node lab/compare_gesture.js take.csv`. Append 37 for a take recorded
+entirely after one +1 edit. The check compares pre-output messages, not
+audio or timing. It requires a complete slide and does not support a
+mid-take edit. Live showed Groove as a numeric parameter, so verify that
+the encoded JSON actually survives save/reopen before relying on recall.
