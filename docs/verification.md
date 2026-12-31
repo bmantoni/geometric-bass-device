@@ -61,3 +61,18 @@ Each corresponding first-to-last bar onset error must change by at most
 3 ms. Check all short pulses within 0.5 Hz of MIDI 36 to catch stale bend.
 Also require each slide midpoint to reach 69.30 Hz within 0.5 Hz for
 the +2 st test. These are fixture tolerances, not sample-accuracy claims.
+
+## Release recording and state recall
+
+The operator confirmed MPE enabled in Live and Serum. The release
+recorded 136.6507 beats at 138 BPM, with Arrangement loop off, Root 36,
+Bend +2 and Enable on. Playback stopped, record mode cleared and the
+capture track was disarmed. Analyze the first 128 beats of the clip.
+In addition to the acceptance bounds above, the analyzer reports a
+least-squares slope of mean onset error by bar as a diagnostic.
+
+After recording, set Root to 39, Bend to −1.25 and Enable to off.
+Live confirmed all three before saving. Save as Drift 138.als, switch
+to an empty Set and reopen it. With playback stopped, compare the
+reloaded chain and parameters before editing anything. The device
+activator should still be on even though the internal Enable is off.

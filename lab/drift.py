@@ -31,13 +31,18 @@ def timing(samples, rate, bpm, bars, start=0):
         release.append(1000 * (hi/rate - base - b*beat))
     # Compare corresponding events. A constant audio path delay cancels.
     shifts = [attack[-3+j] - attack[j] for j in range(3)]
+    # Also report the trend across all bars so a single outlier at either
+    # endpoint cannot hide or exaggerate a persistent slope.
+    bar_errors = [mean(attack[i:i+3]) for i in range(0, len(attack), 3)]
+    offsets = [i - (bars-1)/2 for i in range(bars)]
+    slope = sum(x*y for x, y in zip(offsets, bar_errors)) / sum(x*x for x in offsets)
     if max(map(abs, attack)) > 15 or max(map(abs, release)) > 25:
         raise ValueError("attack or release outside tolerance")
     if max(map(abs, shifts)) > 3:
         raise ValueError(f"first-to-last onset shifts {shifts} ms")
     return dict(pulses=len(spans), max_attack_ms=max(map(abs, attack)),
                 max_release_ms=max(map(abs, release)), mean_shift_ms=mean(shifts),
-                max_shift_ms=max(map(abs, shifts)))
+                max_shift_ms=max(map(abs, shifts)), trend_ms_per_bar=slope)
 
 
 def analyze(path, bpm, bars, root, start, bend):

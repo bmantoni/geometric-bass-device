@@ -18,6 +18,12 @@ class Drift(unittest.TestCase):
         self.assertEqual(result["pulses"], 96)
         self.assertAlmostEqual(result["max_shift_ms"], 0)
         self.assertAlmostEqual(result["max_attack_ms"], 4)
+        self.assertAlmostEqual(result["trend_ms_per_bar"], 0)
+
+    def test_trend(self):
+        result = timing(self.render(.09), 1000, 120, 32)
+        self.assertGreater(result["trend_ms_per_bar"], .06)
+        self.assertLess(result["trend_ms_per_bar"], .11)
 
     def test_accumulated_error(self):
         with self.assertRaisesRegex(ValueError, "shifts"):
