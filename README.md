@@ -6,6 +6,8 @@ An Ableton Live composition and engineering environment for hypnotic psychedelic
 
 > Project status: [M0.1 lab](lab/README.md) and [M0.2 per-note pitch prototype](prototype/README.md#verified-repeat) verified on Live 12.4.17 with Serum 2 VST3. [M0.3 release verification](docs/verification.md#release-results) passed on this setup.
 
+M1 is in progress. The [gesture model](model/README.md) and [sequencer](sequencer/README.md) have offline tests. Live verification is pending.
+
 ## Vision
 
 Conventional rolling and galloping basslines are already easy to create with a piano roll and Serum. This project focuses on the more organic, asymmetric, Zenon-influenced psytech approach: longer sliding movements in the space between kicks, subtle pitch curves, intentional silence, and repeated four-beat motifs that evolve over time.
