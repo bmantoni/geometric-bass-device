@@ -1,0 +1,10 @@
+__pycache__/
+*.als
+*.wav
+*.aif
+*.aiff
+*.asd
+*.adv
+*.fxp
+*.SerumPreset
+* Project/
