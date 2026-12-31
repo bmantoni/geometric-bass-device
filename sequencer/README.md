@@ -1,6 +1,6 @@
 # M1 sequencer integration spike
 
-Issue #2, following the [v1 model](../model/README.md). Lab playback, live editing and saved groove recall passed. Keep the verified M0 device available for comparison.
+Issue #2, following the [v1 model](../model/README.md). Lab playback, live editing, groove recall, explicit script reload and normal-device output passed on the tested desktop. Keep the verified M0 device available for comparison.
 
 ## Build and test
 
@@ -157,6 +157,50 @@ node lab/compare_gesture.js m1recall.csv 37
 python lab/check_groove.py m1recall.csv
 ~~~
 
-Still pending: external script refresh and the normal device without the
-trace helper. The earlier preroll and absolute tuning observations remain
-documented above.
+## External script refresh
+
+On Live 12.4.17 with bundled Max 9.1.5, **stop playback and load a fresh
+instance** after changing the external script. Replaying an already loaded
+instance did not apply the new default. Keep a saved copy of any edited
+groove before replacing a device. A fresh instance starts with the script
+defaults. This check does not establish hot reload or preservation of edits
+when replacing the device.
+
+For an isolated test use a temporary copy of the lab patch and point its
+v8 object at a uniquely named copy of gb_m1.js before exporting. On a
+muted spare MIDI track, trace the default pattern from beat zero. Stop,
+change only the copy's example slide note from 36 to 38 and change its
+display prefix. Replay, stop, then remove and reinsert that test instance
+on the same track without reopening the Set. Compare each trace using
+lab/compare_gesture.js with the expected slide note.
+
+| 120 BPM test | Observed pattern | Matched bend updates |
+| --- | --- | ---: |
+| Before edit | 36, 36, 36 | 336 |
+| Replay after file edit | 36, 36, 36 | 336 |
+| Fresh instance after edit | 36, 38, 36 | 504 |
+
+The result comes from channel messages. The display prefix was not used
+as evidence. All three traces had balanced releases and center resets.
+The test instance and both temporary files were removed. The installed
+normal device and shared script were byte-identical to the repo files.
+
+## Normal device check
+
+GB Gestures.amxd and gb_m1.js were installed together, without replacing
+the shared script. On the desktop, MPE is now enabled by default in Live
+and Serum 2. On other systems check both settings. This check ran with Max Preview off.
+
+At 120 BPM the clean signal path was GB Gestures directly before Serum 2
+VST3 on track 1. No MIDI input clip, trace device or analyzer was present
+during the test. The only exposed controls were Device On and Enable.
+The Live track meter registered output, returned zero for all five checks
+after disabling Enable, and showed output again after re-enabling and
+seeking to beat 9.4. Live confirmed the seek at 9.4357 beats on readback.
+Three checks after stopping showed zero. The Set was left stopped at
+beat zero with Enable on.
+
+These meter readings verify output and silence only. Pitch and timing
+evidence comes from the recorded lab takes above. The earlier 4 ms
+preroll tail and roughly 8-cent tuning difference remain observations
+with no confirmed cause for the tuning difference.
