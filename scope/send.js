@@ -31,6 +31,9 @@ function publishScope(bass,kick,length) {
     // Keep each control list short. The final bin includes the next onset.
     const bins=Math.min(2048,Math.floor((length+1)/128)*128);
     // Sum before binning. Peaks in one bin can occur at different samples.
+    const started=Date.now();
+    const metrics=scopeMetrics(bass,kick,length,rate);
+    outlet(0,["gbmetrics",...head,Date.now()-started,...metrics]);
     const sum=bass.map((v,i)=>v+kick[i]);
     const values=extrema(bass,bins).concat(extrema(kick,bins),extrema(sum,bins));
     for (let i=0;i<values.length;i+=256)

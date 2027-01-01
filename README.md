@@ -2,11 +2,13 @@
 
 **Compose bass gestures, not bass notes.**
 
-An Ableton Live composition and engineering environment for hypnotic psychedelic bass grooves, with an original radial gesture editor and a planned kick/bass alignment scope.
+An Ableton Live composition and engineering environment for hypnotic psychedelic bass grooves, with an original radial gesture editor and a paired kick/bass scope.
 
 > Project status: [M0.1 lab](lab/README.md) and [M0.2 per-note pitch prototype](prototype/README.md#verified-repeat) verified on Live 12.4.17 with Serum 2 VST3. [M0.3 release verification](docs/verification.md#release-results) passed on this setup.
 
-**M1 completed on Live 12.4.17 with Serum 2 VST3.** Install **GB Radial.amxd**, **gb_radial_engine.js** and **gb_radial_ui.js** together from [editor](editor/README.md). Click Expand for the floating pitch editor and eight-bar sequencer. The [model](model/README.md) and [native sequencer](sequencer/README.md) run without an analyzer. See the [script refresh procedure](sequencer/README.md#external-script-refresh) when updating. The next milestone is the [M2 analyzer investigation](https://github.com/bmantoni/geometric-bass-device/issues/4).
+**M1 completed on Live 12.4.17 with Serum 2 VST3.** Install **GB Radial.amxd**, **gb_radial_engine.js** and **gb_radial_ui.js** together from [editor](editor/README.md). Click Expand for the floating pitch editor and eight-bar sequencer. The [model](model/README.md) and [native sequencer](sequencer/README.md) run without an analyzer. See the [script refresh procedure](sequencer/README.md#external-script-refresh) when updating.
+
+**M2 in development.** See the [scope lab](scope/README.md) for installation and [inside the scope](docs/scope.md) for capture, communication and interference measurements.
 
 ## Vision
 
@@ -41,7 +43,7 @@ One Ableton MIDI track
                   Downstream effects
 ~~~
 
-The analyzer would return captured visualization data to the composer. A selected gesture could be refined against actual kick and bass waveforms, from one kick onset through the next. The goal is a reusable rack, with only the kick source needing configuration. The composer must work without an analyzer.
+The analyzer returns captured visualization data to the composer. Refine a selected gesture against actual kick and bass waveforms, from one kick onset through the next. The goal is a reusable rack, with only the kick source needing configuration. The composer must work without an analyzer.
 
 ## Core requirements
 
@@ -50,7 +52,7 @@ The analyzer would return captured visualization data to the composer. A selecte
 - **Continuous musical model:** independent beat-relative onsets/durations, base note, velocity, pitch curves and intentional rests; optional quantization rather than a mandatory note grid.
 - **Reliability:** tempo/transport sync, deterministic event scheduling, no stuck notes or stale pitch bends, saved Live Set state, tests and reproducible device export.
 - **Geometry as composition:** editable starts/ends, pitch curves, visual playhead and eventually musical-domain transformations and multi-bar evolution.
-- **Audio-aware refinement (planned):** real kick and post-synth bass audio overlay with validated relative timing; monitor only, never alter or mix kick into bass audio. Phase accuracy must be measured, not assumed.
+- **Audio-aware refinement:** real kick and post-synth bass audio overlay with validated relative timing; monitor only, never alter or mix kick into bass audio. Phase accuracy must be measured, not assumed.
 - **Low friction:** no complicated routing every time a bassline is started; analyzer is optional and pairing should be robust.
 
 ## Roadmap
@@ -60,6 +62,7 @@ The analyzer would return captured visualization data to the composer. A selecte
 | M0 — Integration | Single-track proof, asymmetric pattern, audible pitch glide, persistence | [#1](https://github.com/bmantoni/geometric-bass-device/issues/1) |
 | M1 — Composition | Canonical gesture model; interactive radial editor | [#2](https://github.com/bmantoni/geometric-bass-device/issues/2), [#3](https://github.com/bmantoni/geometric-bass-device/issues/3) |
 | M2 — Audio-aware editing | Paired analyzer feasibility and sample alignment; integrated waveform view | [#4](https://github.com/bmantoni/geometric-bass-device/issues/4), [#5](https://github.com/bmantoni/geometric-bass-device/issues/5) |
+| M2 — Audio analysis | Beat heatmap, sub-bass bands and phase correlation. Explore sample zoom, frozen references and stereo/mono compatibility. | [#8](https://github.com/bmantoni/geometric-bass-device/issues/8) |
 | M3 — Evolution | Geometric transformations and morphing across bars | [#6](https://github.com/bmantoni/geometric-bass-device/issues/6) |
 | Later | Additional MPE pressure/slide dimensions | [#7](https://github.com/bmantoni/geometric-bass-device/issues/7) |
 

@@ -21,7 +21,7 @@ function pair() {
         ctx.initialize();
         return ctx;
     }
-    const tx=device(12,wire,"../analyzer/gb_transmit.js","send.js");
+    const tx=device(12,wire,"../analyzer/gb_transmit.js","analysis.js","send.js");
     const rx=device(11,ui,"../analyzer/gb_receive.js","receive.js");
     ui.length=0;
     tx.rate=48000;
@@ -40,7 +40,9 @@ function pair() {
 test("real frame boundaries, signed extrema and PPQ survive the chunk protocol",()=>{
     const {tx,deliver}=pair();
     tx.transmit(0,24000);
-    const [header,...parts]=deliver();
+    const [header,metrics,...parts]=deliver();
+    assert.equal(metrics[0],"scopeanalysis");
+    assert.equal(metrics.length,249);
     assert.equal(header[0],"scopebegin");
     assert.equal(header[4],4);
     assert.equal(decodeURIComponent(header[5]),"Kick 2 / Post FX");
@@ -105,6 +107,15 @@ test("floating canvas paints both envelopes and zooms without editing MIDI",()=>
     assert.equal(ctx.zoom,8);
     ctx.paint();
     const capture=ctx.traces.get(1);
+    assert.equal(capture.analysis.length,248);
+    assert.ok(labels.some(s=>s.startsWith("Beat correlation")));
+    for (let i=0;i<4;i++) {
+        ctx.onclick(50+76*i,770);
+        ctx.paint();
+        assert.equal(ctx.analysisBand,i);
+        assert.equal(ctx.zoom,8);
+        assert.equal(ctx.traces.get(1),capture);
+    }
     const channels=[];
     ctx.plotEnvelope=(f,ch)=>{assert.equal(f,capture);channels.push(ch);};
     ctx.onclick(690,565);
@@ -113,6 +124,8 @@ test("floating canvas paints both envelopes and zooms without editing MIDI",()=>
     assert.ok(labels.includes("KICK + BASS"));
     assert.equal(ctx.zoom,8);
     mg.size=[660,600];
+    ctx.onclick(100,585);
+    assert.equal(ctx.analysisBand,1);
     ctx.onclick((880-250)*.75,ctx.layout().h+18);
     ctx.paint();
     assert.deepEqual(channels,[2,1,0]);
@@ -192,7 +205,21 @@ test("sum is sample-aligned, signed and unclipped before min/max reduction",()=>
         return values;
     };
     tx.transmit(0,24000);
-    const sum=deliver().slice(1).flatMap(p=>p.slice(2)).slice(8192);
+    const sum=deliver().slice(2).flatMap(p=>p.slice(2)).slice(8192);
     assert.deepEqual(sum.slice(0,6),[0,0,-1.5,1.5,0,.75]);
     assert.equal(sum.at(-1),.375);
+});
+test("foreign metrics, malformed values and stale sequences cannot attach to a frame",()=>{
+    const {rx}=pair();
+    rx.gbframe(10,12,"e",12,48000,0,24000,2,"t"+Date.now(),1,1,...Array(256).fill(0));
+    const scores=Array(248).fill(.25);
+    rx.gbmetrics(10,12,"e",11,1,...scores);
+    rx.gbmetrics(10,13,"e",12,1,...scores);
+    rx.gbmetrics(10,12,"e",12,1,...scores.slice(1));
+    rx.gbmetrics(10,12,"e",12,1,NaN,...scores.slice(1));
+    assert.equal(rx.currentFrame.analysis,undefined);
+    rx.gbmetrics(10,12,"e",12,1,...scores);
+    assert.equal(rx.currentFrame.analysis[0],.25);
+    rx.gbframe(10,12,"e",13,48000,24000,24000,2,"t"+Date.now(),1,1,...Array(256).fill(0));
+    assert.equal(rx.currentFrame.analysis,undefined);
 });

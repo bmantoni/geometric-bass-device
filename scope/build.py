@@ -61,7 +61,7 @@ def bundle():
     return {
         "gb_scope_ui.js": base["gb_radial_ui.js"] + "\n" + read("scope/view.js"),
         "gb_scope_engine.js": base["gb_radial_engine.js"],
-        "gb_scope_send.js": read("analyzer/gb_transmit.js") + "\n" + read("scope/send.js"),
+        "gb_scope_send.js": read("analyzer/gb_transmit.js") + "\n" + read("scope/analysis.js") + "\n" + read("scope/send.js"),
         "gb_scope_input.js": read("analyzer/gb_input_lab.js"),
         "gb_scope_receive.js": read("analyzer/gb_receive.js") + "\n" + read("scope/receive.js")
     }

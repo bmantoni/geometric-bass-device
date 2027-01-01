@@ -60,7 +60,9 @@ Beat 3 has no gesture, not a dummy muted note. Note number is the base for pitch
 
 The canonical model is the source of truth. Rendering converts musical time into angle and pitch into radius; editor operations translate back to the model. Keep playback scheduling independent of graphics and use headless tests for evaluation, edits, transformations and serialization. Visual selection and zoom are separate from musical state. Persist patterns with Live Sets (evaluate pattr or another supported mechanism); maintain schema migration and explicit defaults.
 
-## ADR-004 — Paired audio analyzer (proposed; gated by M2 spike)
+## ADR-004 — Paired audio analyzer
+
+The [implemented scope architecture](scope.md) covers the two devices, protocol, analysis math and limits. See [M2 spike evidence](../analyzer/README.md) for timing and passthrough tests.
 
 The MIDI effect cannot read downstream Serum audio directly. Pair it with a separate Max for Live Audio Effect after Serum (or at an explicitly documented downstream tap) on the same bass track.
 
@@ -75,8 +77,8 @@ Composer --MIDI/MPE--> Serum --audio--> Analyzer --> rest of chain
 Analyzer responsibilities:
 - Receive kick audio via supported Live device I/O and bass audio via its main input. Pass main audio through transparently; never add sidechain signal.
 - Capture aligned time-domain sample windows on a common analyzer timebase, ideally referenced to the transport and actual kick onset, capturing through the next kick onset. Retain enough samples for phase inspection, with separate reduced-resolution display frames as needed.
-- Publish bounded snapshots/metadata outside the time-critical signal path. Proposed fields: pair/session identifier, capture sequence, sample rate, sample/beat origin, capture length, bass and kick samples or display summaries, tap/source info, validated alignment status, discontinuity/staleness. Display downsampling must not destroy polarity or conceal relative timing.
-- Distinguish latency of returning display data from timing of captured samples. Do not transmit raw real-time audio between Max devices through send~/receive~ (unsupported in M4L). Control-message send/receive is a candidate, with potential delivery latency; benchmark it. Use scoped identity and lifecycle handling to avoid cross-talk on duplicate/rack reload. Verify supported pairing strategies; avoid brittle track-name matching.
+- Publish bounded snapshots/metadata outside the time-critical signal path. Fields include pair/session identifier, capture sequence, sample rate, sample/beat origin, capture length, bass and kick samples or display summaries, tap/source info, validated alignment status, discontinuity/staleness. Display downsampling must not destroy polarity or conceal relative timing.
+- Distinguish latency of returning display data from timing of captured samples. Do not transmit raw real-time audio between Max devices through send~/receive~ (unsupported in M4L). The scope uses control-message send/receive. Measure delivery latency separately. Use scoped identity and lifecycle handling to avoid cross-talk on duplicate/rack reload. Verify supported pairing strategies; avoid brittle track-name matching.
 - Test known offset impulses and phase-shifted test signals, multiple sample rates/buffer sizes, plugin latency, track delay, Live delay compensation/monitor settings. Quantify residual offset and supported configurations. Flag unsupported or unvalidated alignment rather than claiming certainty. Measure transparent passthrough and CPU cost.
 
 Composer responsibilities:

@@ -36,6 +36,9 @@ function scopebegin(source,epoch,seq,ppq,route,rate,length,attack,bins) {
     if (key!==identity) { traces.clear(); identity=key; }
     incoming={seq,ppq,route:decodeURIComponent(String(route)),rate,length,attack,bins,data:[]};
 }
+function scopeanalysis(...values) {
+    if (incoming && values.length===248) incoming.analysis=values;
+}
 function scopepart(i,...values) {
     const f=incoming;
     if (!f || f.data.length!==i) return;
@@ -55,9 +58,55 @@ function scopepart(i,...values) {
     mg.redraw();
 }
 function headerScale(w) { return Math.min(1,w/880); }
+var analysisBand=0;
+const cancelInk=[1,.37,.44], reinforceInk=[.25,.84,.79];
+function heatColor(value,previous) {
+    if (value===2) return [.095,.115,.14];
+    const hue=value<0?cancelInk:reinforceInk;
+    const weight=Math.sqrt(Math.abs(value))*(previous?.36:1);
+    return [.26,.29,.34].map((n,i)=>n+(hue[i]-n)*weight);
+}
+function drawAnalysis(f,left,previous,x,y,width) {
+    const [w,h]=mg.size, scale=headerScale(w), hw=w/scale;
+    const scores=f.analysis, index=analysisBand*62;
+    const corr=scores?scores[index]:2, change=scores?scores[index+1]:2;
+    const signed=(v,digits)=>(v>0?"+":"")+v.toFixed(digits);
+    const tint=previous?soft:white;
+    mg.save();
+    mg.translate(0,h-29);
+    mg.scale(scale,1);
+    ["All","20-60 Hz","60-120 Hz","120-250 Hz"].forEach((name,i)=>{
+        const a=28+i*76, on=i===analysisBand;
+        rect(a,0,73,21,on?mint:panel);
+        label(name,a+36,10,on?ink:white,10);
+    });
+    if (!scores || corr===2) {
+        label(scores?"Insufficient signal in this band":"Analysis unavailable",hw/2+41,10,soft,11);
+    } else {
+        label("Beat correlation  "+signed(corr,2),hw/2-32,10,tint,11);
+        label("Sum energy  "+signed(change*100,1)+"%",hw/2+121,10,tint,11);
+    }
+    label("Cancellation",hw-176,10,previous?soft:cancelInk,11);
+    label("Reinforcement",hw-73,10,previous?soft:reinforceInk,11);
+    mg.restore();
+    if (!scores) return;
+    // Align cells to the same zoom and sample origin as the envelopes.
+    for (let j=0;j<60;j++) {
+        const a=clamp((j/60-left)*zoom,0,1), b=clamp(((j+1)/60-left)*zoom,0,1);
+        if (a>=b) continue;
+        const score=scores[index+2+j];
+        rect(x+a*width,y,(b-a)*width,12,heatColor(score,previous));
+    }
+}
 function scopeClick(l,x,y) {
     const scale=headerScale(mg.size[0]), local=y-l.h;
     const w=mg.size[0]/scale;
+    if (y>=mg.size[1]-29) {
+        const bx=x/scale-28;
+        if (bx>=0 && bx<304) analysisBand=Math.floor(bx/76);
+        mg.redraw();
+        return;
+    }
     if (local<34) x/=scale;
     if (local>=7 && local<=29 && x>=w-368 && x<w-212) {
         summing=x<w-290;
@@ -65,7 +114,7 @@ function scopeClick(l,x,y) {
         const index=clamp(Math.floor((x-w+200)/46),0,3);
         zoom=[1,2,4,8][index];
         if (zoom===1) center=.5;
-    } else if (local>=34 && local<mg.size[1]-l.h-25) {
+    } else if (local>=34 && local<mg.size[1]-l.h-76) {
         const left=clamp(center-.5/zoom,0,1-1/zoom);
         center=left+clamp((x-28)/(mg.size[0]-56),0,1)/zoom;
         zoom=Math.min(8,zoom*2);
@@ -88,8 +137,8 @@ function plotEnvelope(f,channel,x,y,w,h,left,c) {
     mg.stroke();
 }
 function scopePaint(l,g) {
-    const [w,h]=mg.size, top=l.h, x=28, y=top+43, width=w-56, height=h-y-32;
-    if (height<30) return;
+    const [w,h]=mg.size, top=l.h, x=28, y=top+43, width=w-56, height=h-y-77;
+    if (height<16) return;
     const f=traces.get(slot*4+beat), now=Date.now();
     const age=f?now-f.time:Infinity;
     const editing=scopeEditing();
@@ -130,10 +179,11 @@ function scopePaint(l,g) {
     if (!f.peak) f.peak=Math.max(1,...f.data.map(Math.abs));
     const left=Math.round(clamp(center-.5/zoom,0,1-1/zoom)*f.bins)/f.bins;
     const ms=1000*f.length/f.rate;
+    drawAnalysis(f,left,previous,x,y+height+3,width);
     for (let j=0;j<=8;j++) {
         const a=x+width*j/8, pos=left+j/(8*zoom);
         rect(a,y,1,height,j%2?panel:dull);
-        if (j%2===0) label((pos*ms).toFixed(1)+" ms",a,h-16,soft,10);
+        if (j%2===0) label((pos*ms).toFixed(1)+" ms",a,h-46,soft,10);
     }
     rect(x,y+height/2,width,1,dull);
     for (const item of song.gestures) {

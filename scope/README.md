@@ -46,6 +46,33 @@ or changes in route are withheld. The receiver accepts only complete sets
 of chunks for a validated summary. Scope data never drives the sequencer.
 Missing frames expire. A stopped or disabled bar has no current waveform.
 
+## Heatmap and correlation
+
+Choose All, 20–60 Hz, 60–120 Hz or 120–250 Hz below the plot. The strip
+follows zoom while the two readings summarize the entire beat in the
+selected band. Red means cancellation and teal means reinforcement. Dark
+cells have too little signal. Gray is close to neutral. The audio traces
+remain full range. See [inside the scope](../docs/scope.md) for formulas,
+window sizes and limits. Install the three matching scripts together.
+
+For a detailed check start Capture during playback and request LinkReport
+mid-take. Return both controls to zero. Run
+`python scope/verify_analysis.py take.wav link.json` from the root.
+The independent Python implementation compares the captured sample
+boundaries, original overview, detailed envelopes, all band readings and
+heat cells. Use an active beat as well as a rest.
+
+## Rack setup to verify in Live
+
+Start on a direct track with exactly the composer, Serum and analyzer
+in order. Select the three devices together and group them as one
+Instrument Rack chain. Keep both Max devices inside the same chain.
+Confirm the kick Post FX input after grouping. Save a test Set and reload.
+Check a sounding beat and a rest. Duplicate the rack onto another track,
+make the copy silent with its composer Enable off, and confirm separate
+readouts. Disconnect the copied sidechain and check that its trace expires.
+Until verified, use the direct-track setup for comparisons.
+
 ## Initial host check
 
 Live 12.4.17, 48 kHz / 256, 120 BPM, Kick 2 Post FX. Local versions
@@ -57,6 +84,27 @@ four-channel WAV via verify_frame.py including bass crossing +4,027.
 The detailed envelopes have separate automated packet and rendering tests.
 Run `node --test scope/*.test.js` for those.
 
-Pending checks include visual and audible editing in Live, detailed
-capture comparison, timing and overhead, rack pairing, duplication,
-disconnect and recall. Only direct-track use is under test so far.
+The user confirmed the integrated floating view, the retained previous
+capture and the Summing/Overlay switch in Live. Separate checks below
+cover the newer analysis build.
+
+## Analysis verification
+
+Known signals at 44.1, 48 and 96 kHz cover matching and inverted polarity,
+unequal levels, quadrature delay and silence. A 36 Hz plus 180 Hz fixture
+checks opposite interaction in low and high bands. A sign reversal checks
+heatmap timing. Run `node --test scope/*.test.js`.
+
+For five successive 24,000-sample windows in a recorded Kick 2 and Serum 2
+pass, the offline JS measurements and the independent Python calculation
+agreed over all 1,240 values within 5 × 10⁻¹². The fifth window was a rest.
+In one sounding window energy changed by −13.23% at 20–60 Hz and +0.73%
+at 60–120 Hz. These values describe the recorded analyzer inputs only.
+
+An offline replay through the built sender and receiver in Node matched
+all 12,288 extrema exactly and all 248 metrics within 5 × 10⁻¹² for one
+of these beats. The test harness supplied samples from disk and simulated
+Max messages. This does not establish timing or overhead inside Live.
+Run `python -m unittest discover -s scope` for patch wiring, export and
+verifier checks. The installed analysis update still needs a fresh Live
+pass covering display, performance, duplicate isolation and recall.
