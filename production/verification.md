@@ -21,9 +21,28 @@ The bass chain was GeoBass MIDI → Serum 2 VST3 → GeoBass Analyzer.
   waiting for a kick. Reselecting Kick 2 restored Post FX automatically
   and the scope recovered on playback. Both temporary tracks were removed.
 
+## Saved rack and Set
+
+GeoBass Test.als and the local User Library preset GeoBass.adg were saved
+from the same session. Live listed one rack chain with GeoBass MIDI,
+Serum 2 and GeoBass Analyzer in order. Both Max devices and the composer
+Enable switch were on. The preset appeared in Live's User Library browser.
+All seven installed device and script files matched the local package.
+
+Compare the decompressed XML locally. The preset's InstrumentBranchPreset
+and the Set's InstrumentGroupDevice contain the MIDI effect, VST3 and
+audio effect in the same order. The two Max file references point to the
+production devices. There are no lab file references. Decode the hex text
+before comparing the composer's Blob and the VST3 ProcessorState and
+ControllerState. Each matched byte for byte across the two files.
+
+For the analyzer's second MxDInRoutable, the Set targeted the track named
+Kick 2 at Post FX. The preset retained the Kick 2 and Post FX display text
+but the target was AudioIn/None. Use the actual host route when checking
+a rack in another Set. Keep both files private.
+
 ## Remaining rack checks
 
-Save the three-device chain as a GeoBass Instrument Rack preset. Verify
-routing and musical state after reopening the Set, then load the saved
-preset into a different Set and check routing, pairing and playback.
-Keep the Set and Serum-containing rack local.
+Check pairing, routing and playback after Set recall and after loading
+the preset in a different Set. Verify that the menu reflects the live
+source, including when no input is assigned.

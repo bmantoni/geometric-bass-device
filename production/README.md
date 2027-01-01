@@ -35,8 +35,9 @@ for the bass device. This package contains no synth or third-party sounds.
    sample-wise sum. Band buttons affect the heatmap and correlation only.
 4. Select just those three devices and press Ctrl+G on Windows or Cmd+G
    on Mac. Name the single-chain Instrument Rack **GeoBass**. Save it to
-   your User Library with the rack save button. Recheck the kick in each
-   new Set. Save your groove in the Set. Keep your rack preset private
+   your User Library with the rack save button. Choose the kick in each
+   new Set. Our saved preset retained the old kick label but had no
+   assigned input target. Check the kick meter during playback. Save your groove in the Set. Keep your rack preset private
    if it includes personal or proprietary synth settings.
 
 ## Troubleshooting
