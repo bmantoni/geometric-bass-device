@@ -321,7 +321,56 @@ kick anchor. Repeated beats can match multiple locations. These comparisons
 verify the summaries, not MIDI timestamp accuracy or oscillator phase.
 The waveform preview uses full samples from disk, not the 64-bin link.
 
-## Open work
+## Musical Link endurance and routing checks
 
-Check transport jumps, monitoring, performance under load, different kicks,
-other tap points and negative track offsets before generalizing these results.
+Use M2 Musical Link at the same settings as above. Both MIDI tracks were
+unarmed. Keep Kick 2 on Auto. With the bass track on Auto and kick Post FX,
+start the MIDI trace before playback at zero. Run for at least 32 bars.
+Toggle LinkReport roughly every 13 seconds to overlap the 32-frame histories.
+Group by sender and epoch, deduplicate sequence numbers and exclude older
+runs at gaps in the sample counter. Compare each end index and next kick
+sample against the following start index and first sample.
+
+Five reports covered 130 consecutive beats (55–184), each 24,000 samples,
+with no missing sequence numbers or mismatched boundaries. The first 128
+beats repeated the same eight bass offsets 16 times. Message age was 0–9 ms.
+The trace continued through 17 two-bar cycles. All 5,933 messages matched
+the previous 349-message cycle repeated 17 times, ignoring timestamps.
+All 51 notes ended and bend returned to center. This checks event content
+and frame continuity under normal playback load. It cannot measure MIDI
+jitter or bound CPU cost in a busy Set.
+
+Repeat the short simultaneous WAV and report check, changing one setting
+at a time with playback stopped. Inspect the sender to confirm each tap.
+
+| Bass monitoring | Kick tap | Consecutive beats | Kick peak | Bass peak |
+| --- | --- | ---: | ---: | ---: |
+| Off | Post FX | 16 | 0.607 | 0.488 |
+| Auto | Post Mixer | 13 | 0.315 | 0.488 |
+
+Both runs retained the Auto / Post FX pattern of first bass crossings
+relative to each kick in samples. The repeating values were −1, 4027,
+10747, 0, 0, −1, −1, −1. Here −1 means below threshold throughout and
+0 means already sounding at the anchor. Each interval lasted 24,000
+samples. Both snapshots matched the captured kick boundaries, bass
+threshold offset and all 256 extrema. Post Mixer followed the kick fader.
+Prefer Post FX so fader moves cannot drop the kick below the detector
+threshold. Restore Auto and Post FX after the check.
+
+## Playback seeks and scope limits
+
+During another Auto / Post FX capture, seek to song time 1.4 beats while
+playing. Compare the interior kick intervals in the WAV with LinkReport.
+In this run frame 262 spanned 23,936 samples. The WAV showed the same
+short interval from sample 113,606 to 137,542 at a 0.15 threshold. All
+six following frames returned to 24,000 samples. The observed difference
+of 64 samples is specific to this seek. The link follows captured audio
+across a jump and can include material from both sides in one interval.
+Exclude that interval from steady-state phase comparisons.
+
+For issue #4 the supported result is timing at the analyzer inputs on
+direct tracks under the tested settings. Keep the phase warning visible.
+Detailed waveform rendering in the composer is separate work. The offline
+preview uses local WAV data. Armed input monitoring, CPU saturation,
+other kicks, negative Track Delay and arbitrary latency chains remain
+unverified.

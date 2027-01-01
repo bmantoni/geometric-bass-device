@@ -30,7 +30,11 @@ def find_matches(rate, channels, report):
     for i in range(len(kick)-size+1):
         if kick[i]!=row["first"] or kick[i+size-1]!=row["next"]:
             continue
-        if envelope(bass[i:i+size])+envelope(kick[i:i+size])==report["bins"]:
+        window=bass[i:i+size]
+        attack=next((j for j,v in enumerate(window) if abs(v)>.01),-1)
+        if attack!=row["attack"]:
+            continue
+        if envelope(window)+envelope(kick[i:i+size])==report["bins"]:
             matches.append(i)
     return matches
 
