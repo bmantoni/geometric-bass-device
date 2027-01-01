@@ -193,8 +193,23 @@ before reading the write index and discards partial beats on rate changes.
 With 02 bypassed and 03 newly loaded at 44.1 kHz, the composer reported 12
 Serum frames and the reference monitor reported 15 frames, all 22,050 samples
 at 44,100 Hz. Reference offsets were all +37. Both streams had contiguous
-boundaries and distinct senders. The next regression check is changing
-the driver rate with 03 still loaded and without reopening the Set.
+boundaries and distinct senders.
+
+### In-place return to 48 kHz with Sender 03
+
+With transport stopped, change Live from 44.1 to 48 kHz, keep the 256-sample
+I/O buffers, leave the Set and both senders loaded and fire scene 1 at
+120 BPM. Compare the two LinkReport histories by sender ID and load epoch.
+Both were unchanged across the switch. For both sources the last 44.1 kHz
+frame was sequence 19 (22,050 samples) and the first 48 kHz frame was
+sequence 20 (24,000 samples). The reports contained 11 new composer and
+16 new reference frames with continuous boundaries within each run. Every
+reference offset remained +37 samples. The receivers stayed isolated.
+
+A separate pair of 48 kHz Input Lab recordings had 12 and 16 usable pairs.
+Every pair measured +37 samples and +90 degrees. The stereo null peaked at
+zero on both channels over 375,296 matching frames. This validates a rate
+change between playback runs, not switching while audio is playing.
 
 ## Open work
 
