@@ -1,11 +1,11 @@
 // Shared by the upstream audio test harness and MIDI composer.
 inlets=1;
-outlets=typeof gbwave==="function"?2:1;
+outlets=typeof gbroute==="function"?3:typeof gbwave==="function"?2:1;
 var timer=null, currentFrame=null, history=[], parentId=0, receiverId=0;
 var activeSources={}, ignored=0, received=0;
 function report(s) {
     outlet(0,["set",s]);
-    if (outlets===2 && !currentFrame) outlet(1,["scopeoff",encodeURIComponent(s)]);
+    if (outlets>=2 && !currentFrame) outlet(1,["scopeoff",encodeURIComponent(s)]);
 }
 function initialize() {
     parentId=Number(new LiveAPI(null,"this_device canonical_parent").id);
@@ -15,9 +15,10 @@ function initialize() {
     timer=new Task(expire,this);
     timer.interval=250;
     timer.repeat();
-    report("Waiting for analyzer   /   "+parentId+"."+receiverId);
+    report(outlets===3?"Waiting for kick":"Waiting for analyzer   /   "+parentId+"."+receiverId);
 }
 function expire() {
+    if (typeof updatePair==="function") updatePair();
     const now=Date.now();
     for (const key of Object.keys(activeSources))
         if (now-activeSources[key]>2000) delete activeSources[key];
@@ -44,6 +45,10 @@ function gbframe(track,source,epoch,seq,rate,start,length,attack,stamp,first,nex
         ignored++; return;
     }
     expire();
+    if (typeof allowScopeFrame==="function" && !allowScopeFrame(source)) {
+        ignored++;
+        return;
+    }
     activeSources[source]=now;
     if (Object.keys(activeSources).length>1) {
         currentFrame=null;

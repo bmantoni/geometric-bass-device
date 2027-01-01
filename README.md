@@ -8,7 +8,9 @@ An Ableton Live composition and engineering environment for hypnotic psychedelic
 
 **M1 completed on Live 12.4.17 with Serum 2 VST3.** Install **GB Radial.amxd**, **gb_radial_engine.js** and **gb_radial_ui.js** together from [editor](editor/README.md). Click Expand for the floating pitch editor and eight-bar sequencer. The [model](model/README.md) and [native sequencer](sequencer/README.md) run without an analyzer. See the [script refresh procedure](sequencer/README.md#external-script-refresh) when updating.
 
-**M2 in development.** See the [scope lab](scope/README.md) for installation and [inside the scope](docs/scope.md) for capture, communication and interference measurements.
+**M2 verified on direct tracks and a single Instrument Rack chain.** See the [scope lab](scope/README.md) for installation and [inside the scope](docs/scope.md) for capture, communication and interference measurements.
+
+**M2.5 preview.** [Install GeoBass MIDI and GeoBass Analyzer](production/README.md) for the clean pair with named routing menus. Host checks are in progress.
 
 ## Vision
 
@@ -63,10 +65,11 @@ The analyzer returns captured visualization data to the composer. Refine a selec
 | M1 — Composition | Canonical gesture model; interactive radial editor | [#2](https://github.com/bmantoni/geometric-bass-device/issues/2), [#3](https://github.com/bmantoni/geometric-bass-device/issues/3) |
 | M2 — Audio-aware editing | Paired analyzer feasibility and sample alignment; integrated waveform view | [#4](https://github.com/bmantoni/geometric-bass-device/issues/4), [#5](https://github.com/bmantoni/geometric-bass-device/issues/5) |
 | M2 — Audio analysis | Beat heatmap, sub-bass bands and phase correlation. Explore sample zoom, frozen references and stereo/mono compatibility. | [#8](https://github.com/bmantoni/geometric-bass-device/issues/8) |
+| M2.5 — Production packaging | Named routing, clean device builds and reusable GeoBass rack | [#9](https://github.com/bmantoni/geometric-bass-device/issues/9) |
 | M3 — Evolution | Geometric transformations and morphing across bars | [#6](https://github.com/bmantoni/geometric-bass-device/issues/6) |
 | Later | Additional MPE pressure/slide dimensions | [#7](https://github.com/bmantoni/geometric-bass-device/issues/7) |
 
-M0 is deliberately small. A working, audible single-track integration is the first gate; do not build a polished sequencer before it works. M2 is gated by real sidechain, pairing and timing evidence. Milestone ordering is a priority guide, not a promise that all features are feasible.
+Milestone ordering guides priorities. See the [M2 rack checks](scope/README.md#instrument-rack-recall-and-isolation) for validated configurations and limits.
 
 ### Starting M0
 
