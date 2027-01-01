@@ -242,6 +242,30 @@ other taps, monitored inputs, or the separate mixer Track Delay control.
 Neither the connected bridge nor the timing properties inspected via
 LiveAPI exposed the mixer delay or global compensation switch for writing.
 
+## Mixer Track Delay at the analyzer and Main
+
+Live 12.4.17, M2 Beat Link 03, scene 1, 120 BPM, 48 kHz and 256 samples.
+The user confirmed Delay Compensation on, Ref kick at zero and Ref bass
+at +10.00 ms. The analyzer uses the kick Post FX sidechain.
+
+- Two Ref bass probes measured 11 and 16 usable pairs. Every pair retained
+  the fixture's 37-sample bass lag and 90 degree phase difference at 125 Hz.
+  Both channels nulled over 377,344 frames. The reference receiver reported
+  +37 on all 25 consecutive frames. The separate Serum receiver retained
+  its own 30 frames.
+- For a separate Main capture, first lower Main fully. Verify only Ref kick
+  and Ref bass feed the test, set those two faders to unity, then run
+  GB Input Lab on Main with no sidechain. Stop, lower the reference faders
+  before restoring Main, and remove the temporary probe. Run
+  `python analyzer/measure.py main <take.wav>` on that capture.
+  The matched positive kick and negative bass impulses on Main L were
+  517 samples apart on all 17 beats. The extra 480 samples match +10 ms.
+
+The scope should identify the signals as measured at the analyzer inputs
+and disclose that mixer Track Delay can change the relationship on Main.
+Never infer a final-mix phase match from this tap alone. The test covers
+positive delay on the bass path only. No timing correction is applied.
+
 ## Open work
 
 Test transport

@@ -112,6 +112,22 @@ def alignment(rate, channels):
     return rows
 
 
+def mixer_offsets(rate, channels):
+    """Measure the summed fixture on Main L using pulse sign and beat amplitude."""
+    pulses = [(i,v) for i,v in enumerate(channels[0]) if abs(v)>.005]
+    rows=[]
+    for (i,a),(j,b) in zip(pulses,pulses[1:]):
+        if j-i>=rate//8:
+            continue
+        if a*b>=0 or abs(a+b)>1e-6:
+            raise ValueError("ambiguous pulse pair or unmatched faders")
+        lag=j-i if a>0 else i-j
+        rows.append((i if a>0 else j,lag,lag-37))
+    if len(rows)<2 or any(b[0]-a[0]!=rate//2 for a,b in zip(rows,rows[1:])):
+        raise ValueError("expected consecutive 120 BPM pulse pairs")
+    return rows
+
+
 def null(first, second):
     # Match only on the shared reference channel, never on bass itself.
     rate, x = first
@@ -142,7 +158,7 @@ def null(first, second):
 
 if __name__=="__main__":
     cli=argparse.ArgumentParser()
-    cli.add_argument("action",choices=["render","summary","align","null"])
+    cli.add_argument("action",choices=["render","summary","align","main","null"])
     cli.add_argument("path",type=Path)
     cli.add_argument("second",type=Path,nargs="?")
     cli.add_argument("--rate",type=int,default=48000,choices=[44100,48000,96000])
@@ -152,6 +168,10 @@ if __name__=="__main__":
         render(args.path,args.rate)
     elif args.action=="summary":
         print(summarize(*read_take(args.path),args.threshold))
+    elif args.action=="main":
+        print("kick sample, bass lag, additional delay (samples)")
+        for row in mixer_offsets(*read_take(args.path)):
+            print(row)
     elif args.action=="align":
         print("kick sample, pulse residual (samples), sine residual (degrees)")
         for row in alignment(*read_take(args.path)):

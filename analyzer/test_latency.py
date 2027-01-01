@@ -1,7 +1,7 @@
 import json
 import unittest
 from latency import control, HERE
-from measure import alignment
+from measure import alignment, mixer_offsets
 from test_measure import take
 
 
@@ -30,3 +30,14 @@ class LatencyTests(unittest.TestCase):
         for _,error,angle in alignment(rate,x):
             self.assertEqual(error,128)
             self.assertAlmostEqual(angle,-120,places=3)
+
+    def test_mixer_offset(self):
+        rate,x=take(48000)
+        for delay in (-480,0,480):
+            bass=([0]*delay+x[0])[:len(x[0])] if delay>=0 else x[0][-delay:]+[0]*(-delay)
+            left=[a+b for a,b in zip(bass,x[2])]
+            rows=mixer_offsets(rate,[left])
+            self.assertEqual(len(rows),8)
+            self.assertEqual({d for _,_,d in rows},{delay})
+        with self.assertRaises(ValueError):
+            mixer_offsets(rate,[x[2]])
