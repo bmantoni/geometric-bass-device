@@ -63,14 +63,18 @@ def envelopes(bass,kick,bins):
 
 
 def compare(rate,channels,report):
+    if not report.get("live") or not report.get("history"):
+        raise ValueError("no live capture")
     row = report["history"][-1]
+    bins = row.get("scope",{}).get("bins")
+    detail = report.get("detail") or []
+    if (not isinstance(bins,int) or not 128<=bins<=2048 or bins%128
+            or len(detail)!=6*bins or len(report.get("analysis") or [])!=248):
+        raise ValueError("incomplete scope frame, request LinkReport again during capture")
     for offset in find_matches(rate,channels,report):
         end = offset+row["length"]+1
         x,y = [list(channels[i][offset:end]) for i in (0,2)]
-        expected = envelopes(x,y,row["scope"]["bins"])
-        detail = report["detail"]
-        if len(expected)!=len(detail) or len(report["analysis"])!=248:
-            raise ValueError("incomplete detailed capture")
+        expected = envelopes(x,y,bins)
         wave_error = max(abs(a-b) for a,b in zip(expected,detail))
         if wave_error > 1e-6:
             continue

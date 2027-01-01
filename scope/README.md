@@ -62,7 +62,7 @@ The independent Python implementation compares the captured sample
 boundaries, original overview, detailed envelopes, all band readings and
 heat cells. Use an active beat as well as a rest.
 
-## Rack setup to verify in Live
+## Instrument Rack setup
 
 Start on a direct track with exactly the composer, Serum and analyzer
 in order. Select the three devices together and group them as one
@@ -71,7 +71,9 @@ Confirm the kick Post FX input after grouping. Save a test Set and reload.
 Check a sounding beat and a rest. Duplicate the rack onto another track,
 make the copy silent with its composer Enable off, and confirm separate
 readouts. Disconnect the copied sidechain and check that its trace expires.
-Until verified, use the direct-track setup for comparisons.
+This setup was verified on one chain in a saved Set. When loading a
+preset into a different Set, check the kick source again. The test does
+not cover moving the preset between Sets or using several rack chains.
 
 ## Initial host check
 
@@ -152,5 +154,41 @@ reported 15 contiguous beats on Kick 2 Post FX. Frame 424 matched all
 12,288 extrema exactly with maximum metric error below 2 × 10⁻¹².
 The lab export fix and receiver recovery both ran on the original track.
 
-The direct-track checks passed. Rack grouping and recall require a separate
-Live check.
+## Instrument Rack recall and isolation
+
+Live 12.4.17, M2 Scope Rack at 120 BPM and 48 kHz. Group GB Scope Lab 01,
+Serum 2 and GB Scope In 01 into one Instrument Rack chain, save under a
+new name, open a blank Set and reopen the rack Set. The serialized
+composer state matched the direct-track Set byte for byte. Before changing
+any routing, Inspect returned Kick 2 Post FX. Both devices were active,
+the composer was enabled and the diagnostic switches were off.
+
+The rack delivered 15 consecutive 24,000-sample intervals tagged 1–7,
+0, 1–7 in the eight-beat loop. The analyzer and composer shared chain
+parent 20. Receiver 16 accepted all 15 frames from sender 15. Compute
+time per beat had a median of 4 ms and a startup maximum of 31 ms.
+The trace contained seven complete 398-message bars. All 2,786 messages
+matched the direct-track run in order, excluding timestamps. All 21 notes
+were released and pitch bend returned to center.
+
+Frame 15 matched the simultaneous WAV with zero error across 12,288
+waveform extrema and a maximum absolute analysis error below 2 × 10⁻¹².
+Its overview, detailed envelopes and all 248 analysis values also matched
+the corresponding direct-track snapshot (frame 424) exactly.
+
+On a temporary duplicate, Inspect confirmed Kick 2 Post FX. Lower only
+the copied track fader and turn off its composer Enable. In the original
+rack the receiver accepted 11 new frames from sender 15 and ignored 11.
+The duplicate had a separate parent (23), receiver (24) and sender (25).
+Across two runs it accepted 31 frames with no bass above threshold and
+ignored all 31 foreign frames. A diagnostic report taken during frame 16
+had its summary but no detail yet. The next report contained all 31
+complete summaries, including 16. Frame 31 matched the silent-bass WAV
+exactly for all 12,288 extrema and 248 unavailable markers. If a snapshot
+lands mid-transfer, request LinkReport again while Capture is running.
+
+Re-enable the copy and select No Input on its analyzer. Inspect confirmed
+the disconnect. During playback the original received 14 new intervals.
+The copy showed live=false with no detail or metrics and no new sequence
+after 40. Remove the temporary duplicate and reset diagnostic switches.
+The saved rack Set remained unchanged.

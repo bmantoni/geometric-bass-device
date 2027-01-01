@@ -47,3 +47,11 @@ class ScopeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(48000,[x,None,y],report)
             report[key][-1]-=1
+
+    def test_report_during_transfer_or_after_expiry(self):
+        report = dict(live=True,history=[dict(seq=16)],bins=[0]*256)
+        with self.assertRaisesRegex(ValueError,"request LinkReport"):
+            compare(48000,[],report)
+        report.update(live=False,history=[],analysis=None,detail=None)
+        with self.assertRaisesRegex(ValueError,"no live capture"):
+            compare(48000,[],report)

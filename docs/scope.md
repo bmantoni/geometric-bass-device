@@ -117,7 +117,8 @@ cross-device audio bus or return path into the audio or MIDI scheduler.
 | `gbmetrics` | Compute time in ms and 248 values. Each band carries correlation, fractional energy change and 60 heat cells. The sentinel 2 means unavailable. |
 | `gbwave` | Grid beat, escaped route label, bin count, zero-based offset and 256 values. Up to 48 chunks hold bass, kick and sum in that order. |
 
-The parent is the immediate Live container. The [receiver](../analyzer/gb_receive.js)
+The parent is the immediate Live container. A direct track and a single
+Instrument Rack chain have both passed [recall and isolation checks](../scope/README.md#instrument-rack-recall-and-isolation). The [receiver](../analyzer/gb_receive.js)
 requires a downstream sender in that container. Duplicate tracks have separate
 IDs. Two active senders in one container are ambiguous. Frames older than
 one second are rejected. After two seconds without fresh frames the display
