@@ -1,0 +1,92 @@
+// History stays inside this device. Only extrema and metadata leave it.
+inlets=1;
+outlets=4;
+var ring=null, cursor=-1, previousTime=0, total=0, lastKick=-1, quiet=0;
+var seq=0, latestPeak=0, rate=0, parentId=0, deviceId=0;
+var epoch="e"+Date.now();
+
+function initialize() {
+    ring=null;
+    deviceId=Number(new LiveAPI(null,"this_device").id);
+    parentId=Number(new LiveAPI(null,"this_device canonical_parent").id);
+    if (!deviceId) return;
+    const name="gb_ring_"+deviceId+"_"+epoch;
+    outlet(3,0);
+    outlet(2,["name",name]);
+    outlet(3,["set",name]);
+    ring=new Buffer(name);
+    outlet(3,1);
+    cursor=-1;
+    outlet(1,["set","Waiting for kick  /  "+parentId+"."+deviceId]);
+}
+
+function samples(channel,start,count) {
+    const n=ring.framecount();
+    const offset=(start%n+n)%n;
+    const size=Math.min(n-offset,count);
+    const result=[].concat(ring.peek(channel,offset,size));
+    if (count>size) return result.concat(ring.peek(channel,0,count-size));
+    return result;
+}
+
+function extrema(values) {
+    const result=[];
+    for (let i=0;i<64;i++) {
+        const end=Math.floor((i+1)*values.length/64);
+        let lo=Infinity,hi=-Infinity;
+        for (let j=Math.floor(i*values.length/64);j<end;j++) {
+            lo=Math.min(lo,values[j]); hi=Math.max(hi,values[j]);
+        }
+        result.push(lo,hi);
+    }
+    return result;
+}
+
+function transmit(start,end) {
+    const length=end-start;
+    if (length<rate*.18 || length>rate*1.8) return;
+    const parent=Number(new LiveAPI(null,"this_device canonical_parent").id);
+    if (parent!==parentId || !parent) { parentId=parent; return; }
+    const bass=samples(1,start,length+1);
+    const kick=samples(2,start,length+1);
+    const attack=bass.findIndex(v=>Math.abs(v)>.01);
+    const data=extrema(bass).concat(extrema(kick));
+    outlet(0,["gbframe",parentId,deviceId,epoch,++seq,rate,start,length,attack,
+              "t"+Date.now(),kick[0],kick[length],...data]);
+    outlet(1,["set","Beat "+seq+"   /   "+length+" samples   /   unverified"]);
+}
+
+function position(fraction) {
+    if (!ring) return;
+    const n=ring.framecount();
+    if (!n || !ring.length()) return;
+    const sr=Math.round(1000*n/ring.length());
+    const now=Date.now(), end=Math.floor(n*fraction)%n;
+    const count=(end-cursor+n)%n;
+    if (cursor<0 || rate!==sr || now-previousTime>500 || count>sr*.5) {
+        cursor=end; rate=sr; total=end; lastKick=-1; quiet=0; latestPeak=0;
+        previousTime=now;
+        return;
+    }
+    previousTime=now;
+    if (!count) return;
+    // Leave a vector behind the writer. Absolute indices map back modulo n.
+    const start=total-2048;
+    const part=samples(2,start,count);
+    const threshold=Math.max(.015,latestPeak*.45);
+    let peak=0;
+    for (let i=0;i<count;i++) {
+        const amplitude=Math.abs(part[i]);
+        peak=Math.max(peak,amplitude);
+        if (amplitude<threshold) { quiet++; continue; }
+        const here=start+i;
+        if (quiet>=rate*.035 && (lastKick<0 || here-lastKick>=rate*.18)) {
+            if (lastKick>=0) transmit(lastKick,here);
+            lastKick=here;
+        }
+        quiet=0;
+    }
+    latestPeak=Math.max(peak,latestPeak*.98);
+    total+=count;
+    cursor=end;
+}

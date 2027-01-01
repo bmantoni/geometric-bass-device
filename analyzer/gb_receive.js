@@ -1,0 +1,62 @@
+// Shared by the upstream audio test harness and MIDI composer.
+inlets=1;
+outlets=1;
+var timer=null, currentFrame=null, history=[], parentId=0, receiverId=0;
+var activeSources={}, ignored=0, received=0;
+function report(s) { outlet(0,["set",s]); }
+function initialize() {
+    parentId=Number(new LiveAPI(null,"this_device canonical_parent").id);
+    receiverId=Number(new LiveAPI(null,"this_device").id);
+    currentFrame=null; activeSources={};
+    if (timer) timer.cancel();
+    timer=new Task(expire,this);
+    timer.interval=250;
+    timer.repeat();
+    report("Waiting for analyzer   /   "+parentId+"."+receiverId);
+}
+function expire() {
+    const now=Date.now();
+    for (const key of Object.keys(activeSources))
+        if (now-activeSources[key]>2000) delete activeSources[key];
+    if (currentFrame && now-currentFrame.arrival>2000) {
+        currentFrame=null;
+        report("Stale   /   check kick, playback and analyzer");
+    }
+}
+function notifydeleted() { if (timer) timer.cancel(); }
+function gbframe(track,source,epoch,seq,rate,start,length,attack,stamp,first,next,...bins) {
+    received++;
+    const now=Date.now();
+    const age=now-Number(String(stamp).slice(1));
+    if (bins.length!==256 || !bins.every(Number.isFinite) || !Number.isFinite(age) ||
+        age<0 || age>1000 || rate<=0 || length<=0 || !track) { ignored++; return; }
+    const parent=new LiveAPI(null,"this_device canonical_parent");
+    parentId=Number(parent.id);
+    if (track!==parentId) { ignored++; return; }
+    const devices=parent.get("devices").map(Number);
+    if (devices.indexOf(receiverId)<0 || devices.indexOf(source)<=devices.indexOf(receiverId)) {
+        ignored++; return;
+    }
+    expire();
+    activeSources[source]=now;
+    if (Object.keys(activeSources).length>1) {
+        currentFrame=null;
+        report("Ambiguous   /   use one analyzer per track");
+        return;
+    }
+    if (currentFrame && currentFrame.epoch===epoch && currentFrame.source===source &&
+        seq<=currentFrame.seq) { ignored++; return; }
+    const summary={track,source,epoch,seq,rate,start,length,attack,age,first,next,
+        min:Math.min(...bins),max:Math.max(...bins)};
+    currentFrame={...summary,bins,arrival:now};
+    history.push(summary);
+    if (history.length>32) history.shift();
+    report("Beat "+seq+"   /   "+length+" samples   /   phase unverified");
+}
+function inspect(n) {
+    if (!n) return;
+    const f=new File("D:/dev/bass-device/m2-captures/link-"+Date.now()+".json","write","TEXT");
+    if (!f.isopen) return;
+    f.writestring(JSON.stringify({parentId,receiverId,received,ignored,live:!!currentFrame,history}));
+    f.close();
+}

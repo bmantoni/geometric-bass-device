@@ -1,7 +1,8 @@
 # M2 input and passthrough lab · issue #4
 
-This is a measurement device. It does not yet communicate with the composer
-or provide a phase display. Keep the M1 release separate.
+GB Input Lab measures routing and passthrough. The separate beat link
+experiment sends summaries to a composer diagnostic readout. Neither device
+provides a calibrated phase display. Keep the M1 release separate.
 
 ## Setup
 
@@ -82,10 +83,71 @@ pulse. Use matching clip passes and reject mismatched reference windows.
 Offline fixture tests at 44.1, 48 and 96 kHz include a deliberate one-sample
 error, kick leakage and a missing kick. Only 48 kHz has been tested in Live.
 
+## Repeat at 48 kHz and 256 samples
+
+Live's log confirmed 256-sample input and output buffers. Both probes
+reported Ref kick Post FX. The same M2 Reference Set yielded 13 and 15
+complete pairs respectively. Every pulse lag measured 37 samples and
+every 125 Hz phase difference measured +90 degrees (zero measured
+residual). The common kick reference matched exactly across 382,208
+overlapping frames. Peak absolute bass difference was zero on both sides.
+This null applies to the first GB Input Lab in the clip test, not to
+the Serum chain. The probes started at different times.
+
+## Beat link experiment
+
+Run `python analyzer/link.py` and `node --test analyzer/link.test.js`.
+Install GB Beat Sender with gb_input_lab.js and gb_transmit.js in Audio
+Effects. Install GB Beat Monitor with gb_receive.js for the audio test.
+Install GB Radial Link with gb_receive.js and both current M1 scripts from
+editor in MIDI Effects. In the development library the corrected sender
+is **GB Beat Sender 02** with gb_send_v02.js. Avoid the initial unnumbered
+local prototype. The local MIDI build uses copies named gb_m2link_ui.js
+and gb_m2link_engine.js to avoid conflicts with older Sets.
+
+- In the reference Set append Monitor then Sender on Ref bass. Add another
+  Monitor on Ref kick as a negative control. On a spare MIDI track at zero
+  fader level load GB Radial Link → Serum 2 → Sender. Route both senders
+  to Ref kick Post FX as above, checking the list again after track changes.
+- Fire the reference scene. Toggle LinkReport to 1 during playback and
+  again after at least 2.25 seconds stopped. Reset to 0 between reports.
+  Read link-*.json from the capture folder. Compare by source and epoch.
+  The report holds up to 32 summaries. The display should mark data stale.
+  Source and Tap set to zero leave existing routes unchanged.
+- The sender records main left and kick left into a private four-second
+  ring. A deferred poll reads behind the write head. Threshold crossings
+  after quiet periods define candidate kicks, not guaranteed musical
+  downbeats. Beats between 180 ms and 1.8 s carry the next onset sample,
+  the ring's running sample index, sample rate, first bass threshold offset
+  and 64 signed min/max pairs per input. This preserves extrema but does
+  not convey sample-level phase. The index is local to the capture stream,
+  not a Live PPQ position. Discontinuous or missing input needs more testing.
+- A shared [control-message bus](https://docs.cycling74.com/reference/send/)
+  carries the bounded summaries. The receiver checks the current parent,
+  downstream device ID, frame age and sequence. Ambiguous senders invalidate
+  the frame. The loop does not feed back into playback or scheduling.
+
+### Findings in Live
+
+The single-sender run delivered 15 contiguous intervals of 24,000 samples,
+each with bass at +37. Each next-kick value matched the following frame's
+first sample. Ref kick's monitor rejected all 15. The receiver expired the
+last frame after stopping. In the first dual-sender run the message IDs
+were correct but the underlying buffers shared audio. Both monitors saw
+Serum. The fix assigns buffer~, record~ and the JS reader the same explicit
+device-ID and load-epoch name before recording.
+
+With two corrected senders at 48 kHz / 256, all 16 captured reference
+frames retained +37 and all 11 frames sampled by the composer at report
+time had distinct Serum-side data from the correct source, including rests.
+Both streams had continuous 24,000-sample intervals and matching boundaries.
+Reports were requested at different times. Measured message age was 1–5 ms
+for reference frames and 2–79 ms for composer frames (10 of 11 at most 7 ms).
+These wall-clock ages exclude onset detection, polling and drawing time.
+
 ## Open work
 
-Repeat across buffers, rates, latency, monitoring, delay compensation and
-track offsets. Test loss and reload of the route. Add bounded per-beat
-frames including the next onset, identity-scoped control-message pairing,
-staleness and duplication tests, a diagnostic display and performance
-checks before drawing conclusions about phase in the composer.
+Test reload, actual track duplication, deletion, missing routing, transport
+jumps, performance under load, other sample rates and latency, monitoring,
+delay compensation and track offsets. Verify real kick detection and
+MIDI timing with the link active before using data for phase decisions.
