@@ -53,9 +53,9 @@ def transmitter():
     return result
 
 
-def receiver(midi=False):
+def receiver(midi=False, trace=False):
     if midi:
-        result=composer()
+        result=composer(trace)
         p=result["patcher"]
         wire(p,"live","linkInit")
         x=528

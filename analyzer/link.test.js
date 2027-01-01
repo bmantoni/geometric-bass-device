@@ -87,3 +87,13 @@ test("a DSP rate change invalidates the beat and overrides buffer metadata",()=>
     assert.equal(ctx.rate,44100);
     assert.equal(ctx.cursor,96000);
 });
+
+test("adaptive gate shifts do not move the local kick anchor across ring wrap",()=>{
+    const {ctx}=harness("gb_transmit.js",12);
+    ctx.rate=48000;
+    const signal=Array(5000).fill(0);
+    [.02,.12,.24,.35,.6,.42].forEach((v,i)=>signal[(4998+i)%5000]=v);
+    ctx.ring={framecount:()=>signal.length,peek:(ch,i,n)=>signal.slice(i,i+n)};
+    assert.equal(ctx.onset(4998),5001);
+    assert.equal(ctx.onset(5001),5001);
+});

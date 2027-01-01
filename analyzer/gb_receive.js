@@ -57,6 +57,6 @@ function inspect(n) {
     if (!n) return;
     const f=new File("D:/dev/bass-device/m2-captures/link-"+Date.now()+".json","write","TEXT");
     if (!f.isopen) return;
-    f.writestring(JSON.stringify({parentId,receiverId,received,ignored,live:!!currentFrame,history}));
+    f.writestring(JSON.stringify({parentId,receiverId,received,ignored,live:!!currentFrame,history,bins:currentFrame ? currentFrame.bins : []}));
     f.close();
 }

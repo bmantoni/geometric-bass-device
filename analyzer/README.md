@@ -101,7 +101,7 @@ Install GB Beat Sender with gb_input_lab.js and gb_transmit.js in Audio
 Effects. Install GB Beat Monitor with gb_receive.js for the audio test.
 Install GB Radial Link with gb_receive.js and both current M1 scripts from
 editor in MIDI Effects. In the development library the corrected sender
-is **GB Beat Sender 03** with gb_send_v03.js. Avoid the initial unnumbered
+is **GB Beat Sender 04** with gb_send_v04.js. Avoid the initial unnumbered
 local prototype. The local MIDI build uses copies named gb_m2link_ui.js
 and gb_m2link_engine.js to avoid conflicts with older Sets.
 
@@ -288,9 +288,40 @@ Delay Compensation and keeping mixer Track Delays at zero for comparisons.
 Avoid silently adjusting the displayed samples for reported device latency.
 A separate routing track for final-mix checks remains an untested option.
 
+## Musical integration with Kick 2 and Serum 2
+
+In M2 Input Lab at 120 BPM, 48 kHz / 256, compensation enabled and an
+eight-beat Arrangement loop, the lab chain was a linked radial editor
+with MIDI trace → Serum 2 → GB Beat Sender 04. Kick 2 Post FX fed the
+second stereo input. The previous composer was bypassed. The separate
+GB Input Lab remained downstream. Only the local test copy contains the
+user's groove. Setting the initial pattr restore attribute alone fell back
+to the example, so the local lab engine initialized the saved sequence on
+first load. The two-bar cycle has three gestures followed by a rest bar.
+
+The first adaptive trigger identified the startup hit six samples earlier
+in its transient than the next one. Sender 04 reanchors each candidate at
+the first half-peak crossing in a local window from 1 ms before to 2 ms
+after it at 48 kHz. This is a consistent reference for this kick, not a
+universal onset definition. The receiver reported 15 contiguous intervals
+of 24,000 samples including the next kick. All 1,396 pre-midiout messages
+over four cycles matched the earlier 349-message cycle repeated four times
+with timestamps excluded. All 12 attacks were released and bend centered.
+
+To reproduce the comparison use receiver(True, trace=True) in link.py and
+the lab MIDI trace helper. Start Capture on the sender with playback running
+and trigger LinkReport on the composer mid-take. Reset switches to zero.
+Run python analyzer/verify_frame.py with the take WAV and report JSON as
+arguments. It matches both kick endpoints and all 256 signed extrema from
+the left bass and kick channels against the four-channel recording. The
+rest and sounding snapshots both matched exactly. Rest windows had zero
+bass signal while the kick continued. In a second run, frame 38's first
+absolute bass crossing above 0.01 was 4,027 samples (83.896 ms) after the
+kick anchor. Repeated beats can match multiple locations. These comparisons
+verify the summaries, not MIDI timestamp accuracy or oscillator phase.
+The waveform preview uses full samples from disk, not the 64-bin link.
+
 ## Open work
 
-Test transport
-jumps, performance under load, other sample rates and latency, monitoring,
-other tap points and negative track offsets. Verify real kick detection and
-MIDI timing with the link active before using data for phase decisions.
+Check transport jumps, monitoring, performance under load, different kicks,
+other tap points and negative track offsets before generalizing these results.

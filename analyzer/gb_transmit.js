@@ -66,6 +66,19 @@ function dsprate(hz) {
     latestPeak=0;
 }
 
+// The adaptive gate finds a candidate. Use the same local peak rule for
+// the first hit and later hits, including across a ring wrap. The read
+// position trails the writer by 2048 samples so the lookahead is available.
+function onset(candidate) {
+    const pre=Math.round(rate*.001);
+    const post=Math.min(1024,Math.round(rate*.002));
+    const x=samples(2,candidate-pre,pre+post+1);
+    let peak=0;
+    for (const v of x) peak=Math.max(peak,Math.abs(v));
+    const i=x.findIndex(v=>Math.abs(v)>=Math.max(.015,peak*.5));
+    return i<0 ? candidate : candidate-pre+i;
+}
+
 function position(fraction) {
     if (!ring) return;
     const n=ring.framecount();
@@ -91,8 +104,9 @@ function position(fraction) {
         if (amplitude<threshold) { quiet++; continue; }
         const here=start+i;
         if (quiet>=rate*.035 && (lastKick<0 || here-lastKick>=rate*.18)) {
-            if (lastKick>=0) transmit(lastKick,here);
-            lastKick=here;
+            const anchor=onset(here);
+            if (lastKick>=0) transmit(lastKick,anchor);
+            lastKick=anchor;
         }
         quiet=0;
     }
