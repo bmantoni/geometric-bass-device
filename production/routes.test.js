@@ -97,3 +97,33 @@ test("only downstream siblings pair and a missing or duplicate analyzer expires"
     assert.equal(ctx.allowScopeFrame(12),false);
     assert.match(ctx.pairedText,/choose kick/);
 });
+
+test("two GeoBass rack chains accept only their own frames and disconnect independently",()=>{
+    function rack(parent) {
+        const ctx=vm.createContext({Task,Date:{now:()=>10000},outlet(){},
+            LiveAPI:class {
+                constructor(_,path){this.id=path==="this_device"?parent+1:parent;}
+                get(){return ["id",parent+1,"id",parent+2,"id",parent+3];}
+            }});
+        run(ctx,"../analyzer/gb_receive.js");
+        run(ctx,"../scope/receive.js");
+        run(ctx,"pair.js");
+        ctx.initialize();
+        return ctx;
+    }
+    const a=rack(10), b=rack(20);
+    for (const ctx of [a,b]) {
+        for (const id of [10,20]) ctx.gbroute(id,id+3,1,"Kick"+id);
+        for (const id of [20,10]) {
+            ctx.gbframe(id,id+3,"e",1,48000,0,24000,id,"t10000",1,1,...Array(256).fill(0));
+        }
+        assert.equal(ctx.ignored,1);
+        assert.equal(ctx.history.length,1);
+    }
+    assert.equal(a.currentFrame.attack,10);
+    assert.equal(b.currentFrame.attack,20);
+    for (const ctx of [a,b]) ctx.gbroute(10,13,0,"None");
+    assert.equal(a.currentFrame,null);
+    assert.equal(b.currentFrame.source,23);
+    assert.match(b.pairedText,/Kick20/);
+});

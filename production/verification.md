@@ -1,8 +1,8 @@
-# GeoBass production preview checks · issue #9
+# GeoBass production checks · issue #9
 
 ## Direct track
 
-Production preview e92e296 in Live, using the two installed GeoBass devices
+Device build e92e296 in Live, using the two installed GeoBass devices
 and no lab devices. Kick 2 x64 played a two-bar Arrangement loop at 120 BPM.
 The bass chain was GeoBass MIDI → Serum 2 VST3 → GeoBass Analyzer.
 
@@ -41,8 +41,24 @@ Kick 2 at Post FX. The preset retained the Kick 2 and Post FX display text
 but the target was AudioIn/None. Use the actual host route when checking
 a rack in another Set. Keep both files private.
 
-## Remaining rack checks
+## Set recall and fresh preset load
 
-Check pairing, routing and playback after Set recall and after loading
-the preset in a different Set. Verify that the menu reflects the live
-source, including when no input is assigned.
+After reopening GeoBass Test.als the user confirmed that Kick 2 / Post FX
+was restored and the scope worked during playback.
+
+In another blank Set at 120 BPM, load Kick 2 on a track named Test Kick.
+Load GeoBass.adg from the User Library on the second MIDI track, without
+adding its devices separately. Live returned one chain containing GeoBass
+MIDI, Serum 2 and GeoBass Analyzer in order. All three devices and the MIDI
+Enable control were on. With an eight-beat quarter-note kick loop, both
+tracks showed output before any manual routing in the new Set. The sampled
+peak meters reached 0.845 on Test Kick and 0.708 on GeoBass. Track meters
+do not establish sidechain selection.
+
+The user confirmed that Kick Source initially showed No Input. Selecting
+Test Kick automatically selected Post FX. The user verified waveforms,
+heatmap and gesture editing during playback and then stopped transport.
+
+The production receiver tests exercise two independent rack identities
+on the same bus. The live two-rack isolation test used the [M2 lab pair](../scope/README.md#instrument-rack-recall-and-isolation).
+The production check in Live used a second track without an analyzer.

@@ -10,7 +10,7 @@ An Ableton Live composition and engineering environment for hypnotic psychedelic
 
 **M2 verified on direct tracks and a single Instrument Rack chain.** See the [scope lab](scope/README.md) for installation and [inside the scope](docs/scope.md) for capture, communication and interference measurements.
 
-**M2.5 preview.** [Install GeoBass MIDI and GeoBass Analyzer](production/README.md) for the clean pair with named routing menus. Host checks are in progress.
+**M2.5 complete.** [Install GeoBass MIDI and GeoBass Analyzer](production/README.md) for the clean pair with named routing menus. See [production checks](production/verification.md) for Set recall and reuse.
 
 ## Vision
 

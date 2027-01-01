@@ -1,7 +1,7 @@
-# GeoBass • M2.5 preview
+# GeoBass • M2.5
 
-Two Max for Live devices for one MIDI track. The production package is
-in host testing. Keep a copy of your Set before replacing earlier builds.
+Two Max for Live devices for one MIDI track. Verified on a direct track and
+in a single-chain Instrument Rack. Keep a copy of your Set before replacing earlier builds.
 
 ## Install
 
@@ -18,7 +18,7 @@ Library. Keep each device alongside its matching JavaScript files.
 
 Reload the Set after updating both folders. Save your work before an update.
 Live runs these files locally. Python is for building from source only.
-No MIDI bridge, MCP server, disk recorder or second MIDI track is needed
+AbletonMCP is optional for development. No bridge or extra MIDI track is needed
 for the bass device. This package contains no synth or third-party sounds.
 
 ## Create the rack
@@ -35,10 +35,15 @@ for the bass device. This package contains no synth or third-party sounds.
    sample-wise sum. Band buttons affect the heatmap and correlation only.
 4. Select just those three devices and press Ctrl+G on Windows or Cmd+G
    on Mac. Name the single-chain Instrument Rack **GeoBass**. Save it to
-   your User Library with the rack save button. Choose the kick in each
-   new Set. Our saved preset retained the old kick label but had no
-   assigned input target. Check the kick meter during playback. Save your groove in the Set. Keep your rack preset private
-   if it includes personal or proprietary synth settings.
+   your User Library with the rack save button. Keep your rack preset private if
+   it includes personal or proprietary synth settings.
+
+## Reuse the rack
+
+Drag GeoBass from your User Library onto a MIDI track. In a new Set,
+expect **No Input** until you choose the kick. Select the new kick track
+and check that Post FX and the kick meter respond. Save the Set to retain
+the groove and routing. Reopening the same Set restored both in testing.
 
 ## Troubleshooting
 
