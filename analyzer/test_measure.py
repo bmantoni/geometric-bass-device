@@ -53,3 +53,12 @@ class InputTests(unittest.TestCase):
         self.assertEqual(attacks(x[2],.005,1200),[])
         with self.assertRaises(ValueError):
             alignment(rate,x)
+
+    def test_transport_stop_inside_tone(self):
+        rate,x=take(44100)
+        start=rate//2+rate//10
+        end=start+round(.151*rate)
+        for channel in (1,3):
+            x[channel][end:]=[0]*(len(x[channel])-end)
+        with self.assertRaisesRegex(ValueError,"incomplete or uneven"):
+            alignment(rate,x)

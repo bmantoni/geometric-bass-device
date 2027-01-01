@@ -31,6 +31,14 @@ def transmitter():
     wire(p,"tx","capture",3)
     add(p,"sync","snapshot~ 40",650,430,2)
     add(p,"low","deferlow",650,470)
+    # A named buffer can retain its creation rate across a Live driver change.
+    # Query the active DSP graph before consuming each deferred write position.
+    add(p,"poll","t f b",380,475,1,2)
+    add(p,"dsp","dspstate~",380,515,1,4)
+    add(p,"sr","prepend dsprate",380,555)
+    wire(p,"poll","dsp",1)
+    wire(p,"dsp","sr",1)
+    wire(p,"sr","tx")
     add(p,"position","prepend position",650,510)
     add(p,"tx","v8 gb_transmit.js",650,550,1,4)
     add(p,"send","s gb.m2.frames.v1",650,590,1,0)
@@ -39,7 +47,7 @@ def transmitter():
     wire(p,"inputs","capture")
     wire(p,"inputs","capture",2,1)
     for a,b in [("capture","sync"),("sync","low"),
-                ("low","position"),("position","tx"),("init","tx"),("tx","send")]:
+                ("low","poll"),("poll","position"),("position","tx"),("init","tx"),("tx","send")]:
         wire(p,a,b)
     wire(p,"tx","frame",1)
     return result

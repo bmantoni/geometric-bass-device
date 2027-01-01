@@ -83,6 +83,12 @@ def phase(signal, start, rate):
     segment = signal[first:first+count]
     if len(segment)!=count or max(map(abs,segment))<.001:
         raise ValueError("missing reference sine")
+    # A stopped transport can pad a partial tone with silence inside a full WAV.
+    # Each complete cycle of the gated test tone should have the same energy.
+    edges = [round(i*rate/125) for i in range(17)]
+    energy = [sum(v*v for v in segment[a:b])/(b-a) for a,b in zip(edges,edges[1:])]
+    if min(energy) < .95*max(energy):
+        raise ValueError(f"incomplete or uneven reference sine at pulse {start}")
     a = sum(v*math.sin(math.tau*125*i/rate) for i,v in enumerate(segment))
     b = sum(v*math.cos(math.tau*125*i/rate) for i,v in enumerate(segment))
     return math.degrees(math.atan2(b,a))

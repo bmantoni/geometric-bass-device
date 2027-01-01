@@ -69,3 +69,21 @@ test("foreign, duplicate, delayed and ambiguous data cannot replace a valid fram
     send(10,13,3);
     assert.equal(ctx.currentFrame,null);
 });
+
+test("a DSP rate change invalidates the beat and overrides buffer metadata",()=>{
+    const {ctx}=harness("gb_transmit.js",12);
+    ctx.ring={framecount:()=>192000,length:()=>4000};
+    ctx.position(.1);
+    assert.equal(ctx.cursor,-1);
+    ctx.dsprate(48000);
+    ctx.position(.25);
+    ctx.lastKick=1234;
+    ctx.dsprate(48000);
+    assert.equal(ctx.lastKick,1234);
+    ctx.dsprate(44100);
+    assert.equal(ctx.lastKick,-1);
+    assert.equal(ctx.cursor,-1);
+    ctx.position(.5);
+    assert.equal(ctx.rate,44100);
+    assert.equal(ctx.cursor,96000);
+});

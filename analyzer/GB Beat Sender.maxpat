@@ -645,6 +645,51 @@
       },
       {
         "box": {
+          "id": "poll",
+          "maxclass": "newobj",
+          "numinlets": 1,
+          "numoutlets": 2,
+          "patching_rect": [
+            380,
+            475,
+            55,
+            22
+          ],
+          "text": "t f b"
+        }
+      },
+      {
+        "box": {
+          "id": "dsp",
+          "maxclass": "newobj",
+          "numinlets": 1,
+          "numoutlets": 4,
+          "patching_rect": [
+            380,
+            515,
+            73,
+            22
+          ],
+          "text": "dspstate~"
+        }
+      },
+      {
+        "box": {
+          "id": "sr",
+          "maxclass": "newobj",
+          "numinlets": 1,
+          "numoutlets": 1,
+          "patching_rect": [
+            380,
+            555,
+            115,
+            22
+          ],
+          "text": "prepend dsprate"
+        }
+      },
+      {
+        "box": {
           "id": "position",
           "maxclass": "newobj",
           "numinlets": 1,
@@ -1003,6 +1048,42 @@
       {
         "patchline": {
           "source": [
+            "poll",
+            1
+          ],
+          "destination": [
+            "dsp",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "dsp",
+            1
+          ],
+          "destination": [
+            "sr",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "sr",
+            0
+          ],
+          "destination": [
+            "tx",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
             "inputs",
             0
           ],
@@ -1052,6 +1133,18 @@
         "patchline": {
           "source": [
             "low",
+            0
+          ],
+          "destination": [
+            "poll",
+            0
+          ]
+        }
+      },
+      {
+        "patchline": {
+          "source": [
+            "poll",
             0
           ],
           "destination": [

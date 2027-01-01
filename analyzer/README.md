@@ -81,7 +81,7 @@ threshold summary is specific to this real kick and is not a general onset
 detector. The null comparison aligns on the largest positive reference
 pulse. Use matching clip passes and reject mismatched reference windows.
 Offline fixture tests at 44.1, 48 and 96 kHz include a deliberate one-sample
-error, kick leakage and a missing kick. Only 48 kHz has been tested in Live.
+error, kick leakage and a missing kick. Live checks cover 44.1 and 48 kHz.
 
 ## Repeat at 48 kHz and 256 samples
 
@@ -101,7 +101,7 @@ Install GB Beat Sender with gb_input_lab.js and gb_transmit.js in Audio
 Effects. Install GB Beat Monitor with gb_receive.js for the audio test.
 Install GB Radial Link with gb_receive.js and both current M1 scripts from
 editor in MIDI Effects. In the development library the corrected sender
-is **GB Beat Sender 02** with gb_send_v02.js. Avoid the initial unnumbered
+is **GB Beat Sender 03** with gb_send_v03.js. Avoid the initial unnumbered
 local prototype. The local MIDI build uses copies named gb_m2link_ui.js
 and gb_m2link_engine.js to avoid conflicts with older Sets.
 
@@ -170,6 +170,31 @@ another playback check returned 11 Serum and 16 reference frames, again
 with +37 throughout the reference. This covers direct-track routing and
 a disconnected sender after expiry. Rack nesting, track reordering and
 instant invalidation during playback remain untested.
+
+### 44.1 kHz, 256 samples and sample-rate reporting
+
+Live 12.4.17, Focusrite USB ASIO, 120 BPM. Use the matching 44.1 kHz
+reference files in scene 2 and keep the original 48 kHz clips in scene 1.
+Both probes and both senders reported Ref kick Post FX. Keep playback
+running until both ten-second recorders finish. A first pass stopped
+during the last sine window and produced a spurious -0.715 degree residual.
+The meter now rejects incomplete tones by comparing energy over 16 cycles.
+
+On repeat, 11 and 15 usable pulse pairs all measured +37 samples. Every
+phase reading was 90.000203 degrees, identical to the phase estimate from
+the source fixture. Both main channels nulled over 341,504 overlapping
+frames. These measurements apply to the two Input Lab probes on the audio
+reference track. They do not measure Serum latency.
+
+After switching the driver from 48 to 44.1 kHz, sender 02 labeled 22,050
+sample intervals as 48 kHz because it inferred the rate from buffer metadata.
+Sender 03 queries [dspstate~](https://docs.cycling74.com/reference/dspstate~/)
+before reading the write index and discards partial beats on rate changes.
+With 02 bypassed and 03 newly loaded at 44.1 kHz, the composer reported 12
+Serum frames and the reference monitor reported 15 frames, all 22,050 samples
+at 44,100 Hz. Reference offsets were all +37. Both streams had contiguous
+boundaries and distinct senders. The next regression check is changing
+the driver rate with 03 still loaded and without reopening the Set.
 
 ## Open work
 

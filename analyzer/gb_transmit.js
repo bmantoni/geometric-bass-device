@@ -56,15 +56,25 @@ function transmit(start,end) {
     outlet(1,["set","Beat "+seq+"   /   "+length+" samples   /   unverified"]);
 }
 
+function dsprate(hz) {
+    const next=Number.isFinite(hz) && hz>0 ? Math.round(hz) : 0;
+    if (rate===next) return;
+    rate=next;
+    cursor=-1;
+    lastKick=-1;
+    quiet=0;
+    latestPeak=0;
+}
+
 function position(fraction) {
     if (!ring) return;
     const n=ring.framecount();
-    if (!n || !ring.length()) return;
-    const sr=Math.round(1000*n/ring.length());
+    if (!n || !rate) return;
+    const sr=rate;
     const now=Date.now(), end=Math.floor(n*fraction)%n;
     const count=(end-cursor+n)%n;
-    if (cursor<0 || rate!==sr || now-previousTime>500 || count>sr*.5) {
-        cursor=end; rate=sr; total=end; lastKick=-1; quiet=0; latestPeak=0;
+    if (cursor<0 || now-previousTime>500 || count>sr*.5) {
+        cursor=end; total=end; lastKick=-1; quiet=0; latestPeak=0;
         previousTime=now;
         return;
     }
