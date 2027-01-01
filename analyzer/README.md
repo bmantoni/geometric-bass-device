@@ -211,6 +211,37 @@ Every pair measured +37 samples and +90 degrees. The stereo null peaked at
 zero on both channels over 375,296 matching frames. This validates a rate
 change between playback runs, not switching while audio is playing.
 
+## Device latency differential test
+
+Use M2 Beat Link 03 at 48 kHz, 256 samples, 120 BPM with the first
+reference scene. Both track delays were zero in the saved Set. Run
+`python analyzer/latency.py`. Install both generated control AMXDs
+and gb_latency.js together in Audio Effects. Keep both faders down.
+Record a baseline, then insert one control at a time at the beginning
+of Ref bass before the two Input Lab probes. Use identical captures
+and remove each control after measuring. The script records timing
+property names and Live's device latency in the local capture directory.
+No control changes the global compensation switch.
+
+Both controls use delay~ 512 128 on L and R. Only GB Reported 128
+[declares 128 samples](https://docs.cycling74.com/userguide/m4l/live_audiodevices/).
+Live reported 0 and 128 samples respectively. At 125 Hz, 128 samples
+at 48 kHz correspond to a 120 degree lag. Values below are differences
+from the fixture's +37 samples and +90 degrees.
+
+| Control | Pairs per probe | Residual samples | Phase residual | Stereo null overlap |
+| --- | --- | --- | --- | --- |
+| Baseline | 9 / 14 | 0 | 0° | 365,568 frames |
+| GB Plain 128 | 12 / 16 | +128 | −120° | 379,136 frames |
+| GB Reported 128 | 11 / 17 | 0 | 0° | 357,632 frames |
+
+Peak stereo difference was zero in each probe comparison. The analyzer
+observed compensation for this declared latency on the main path with
+Ref kick Post FX. This does not establish behavior for arbitrary devices,
+other taps, monitored inputs, or the separate mixer Track Delay control.
+Neither the connected bridge nor the timing properties inspected via
+LiveAPI exposed the mixer delay or global compensation switch for writing.
+
 ## Open work
 
 Test transport
