@@ -266,9 +266,31 @@ and disclose that mixer Track Delay can change the relationship on Main.
 Never infer a final-mix phase match from this tap alone. The test covers
 positive delay on the bass path only. No timing correction is applied.
 
+## Declared device latency with Delay Compensation off
+
+Repeat scene 1 in M2 Beat Link 03 at 48 kHz / 256 samples. The user reset
+both Track Delays to zero before disabling Options → Delay Compensation.
+Both reference faders were down. Without the test effect the probes returned
+11 and 15 usable pairs, all with +37 samples and +90 degrees. The stereo
+null was exact over 383,488 frames.
+
+Insert GB Reported 128 before the Ref bass probes. Live still reported 128
+samples (2.667 ms). The two probes returned 12 and 16 usable pairs. Each
+measured +165 samples and −30 degrees at 125 Hz, a change of +128 samples
+and −120 degrees. The stereo null remained exact over 371,968 frames. All
+25 reference beat summaries reported +165. A separate Main capture using
+the mixer test procedure measured +165 samples on all 17 matched pairs.
+The temporary effect and Main probe were removed and the faders restored.
+
+Keep the same-track analyzer as the default workflow. Label the measurement
+as analyzer input timing with the selected sidechain tap. Recommend enabling
+Delay Compensation and keeping mixer Track Delays at zero for comparisons.
+Avoid silently adjusting the displayed samples for reported device latency.
+A separate routing track for final-mix checks remains an untested option.
+
 ## Open work
 
 Test transport
 jumps, performance under load, other sample rates and latency, monitoring,
-delay compensation and track offsets. Verify real kick detection and
+other tap points and negative track offsets. Verify real kick detection and
 MIDI timing with the link active before using data for phase decisions.
