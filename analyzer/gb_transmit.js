@@ -29,12 +29,12 @@ function samples(channel,start,count) {
     return result;
 }
 
-function extrema(values) {
+function extrema(values,bins=64) {
     const result=[];
-    for (let i=0;i<64;i++) {
-        const end=Math.floor((i+1)*values.length/64);
+    for (let i=0;i<bins;i++) {
+        const end=Math.floor((i+1)*values.length/bins);
         let lo=Infinity,hi=-Infinity;
-        for (let j=Math.floor(i*values.length/64);j<end;j++) {
+        for (let j=Math.floor(i*values.length/bins);j<end;j++) {
             lo=Math.min(lo,values[j]); hi=Math.max(hi,values[j]);
         }
         result.push(lo,hi);
@@ -53,6 +53,7 @@ function transmit(start,end) {
     const data=extrema(bass).concat(extrema(kick));
     outlet(0,["gbframe",parentId,deviceId,epoch,++seq,rate,start,length,attack,
               "t"+Date.now(),kick[0],kick[length],...data]);
+    if (typeof publishScope==="function") publishScope(bass,kick,length);
     outlet(1,["set","Beat "+seq+"   /   "+length+" samples   /   unverified"]);
 }
 
@@ -79,7 +80,8 @@ function onset(candidate) {
     return i<0 ? candidate : candidate-pre+i;
 }
 
-function position(fraction) {
+function position(fraction,ppq,playing) {
+    if (playing===0) { cursor=-1; lastKick=-1; return; }
     if (!ring) return;
     const n=ring.framecount();
     if (!n || !rate) return;
@@ -106,6 +108,7 @@ function position(fraction) {
         if (quiet>=rate*.035 && (lastKick<0 || here-lastKick>=rate*.18)) {
             const anchor=onset(here);
             if (lastKick>=0) transmit(lastKick,anchor);
+            if (typeof tagScope==="function") tagScope(ppq,total+count-anchor);
             lastKick=anchor;
         }
         quiet=0;

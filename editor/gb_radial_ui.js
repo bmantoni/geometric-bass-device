@@ -294,6 +294,7 @@ const ink = [0.08,0.095,0.12], panel = [.15,.18,.215], dull = [.32,.39,.44],
     soft = [.68,.74,.78], white = [.94,.96,.97], mint = [.35,.9,.74], gold = [1,.72,.36];
 
 function syncgroove(data) {
+    if (typeof clearScope==="function") clearScope();
     cancelPreview();
     slots=unpackSequence(data);
     slot=Math.min(slot,slots.length-1);
@@ -313,7 +314,11 @@ function playhead(v) {
     phase = ((v%4)+4)%4;
     if (moving) mg.redraw();
 }
-function running(v) { moving = !!v; mg.redraw(); }
+function running(v) {
+    moving=!!v;
+    if (typeof clearScope==="function") clearScope();
+    mg.redraw();
+}
 function onresize() { mgraphics.redraw(); }
 function scaleFactor() { return Math.min(mg.size[0]/460,mg.size[1]/160); }
 function color(c) { mg.set_source_rgba(c[0],c[1],c[2],1); }
@@ -418,11 +423,12 @@ function sendFocus() {
 
 // Each pane has its own transform. Retain the starting transform during drags.
 function layout() {
-    const [w,h]=mg.size;
+    const [w,height]=mg.size;
+    const h=typeof scopePaint==='function'?height*.695:height;
     const scale=Math.min(w/780,h/570,Math.max(1,w/1000));
     const split=w-330*scale;
     const size=Math.min(split-12*scale,h-136*scale);
-    return {scale,split,strip:[(split-476*scale)/2,h-78*scale,scale],
+    return {scale,split,h,strip:[(split-476*scale)/2,h-78*scale,scale],
             ring:[(split-size)/2,(h-size)/2-28*scale,size/160],
             controls:[split-144*scale,h/2-211*scale,scale]};
 }
@@ -496,7 +502,8 @@ function barAction(key) {
     sendFocus(); mg.redraw();
 }
 function expandedPaint(g) {
-    const l=layout(), [w,h]=mg.size;
+    const l=layout(), w=mg.size[0], h=l.h;
+    if (typeof scopePaint==='function') scopePaint(l,g);
     rect(l.split,0,1,h,panel);
     pane(l.ring);
     wheel(g);
@@ -602,6 +609,7 @@ function action(key) {
 function onclick(x,y,buttonDown,cmd,shift) {
     if (!ready) return;
     const l=layout(), right=large && x>=l.split;
+    if (large && y>=l.h && typeof scopeClick==="function") return scopeClick(l,x,y);
     if (large && !right && y>=l.strip[1]-3*l.scale) {
         const [sx,sy]=coords(x,y,l.strip);
         const h=hits.find(h=>h.strip && sx>=h.x && sx<h.x+h.w && sy>=h.y && sy<h.y+h.h);

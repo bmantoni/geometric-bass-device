@@ -1,9 +1,12 @@
 // Shared by the upstream audio test harness and MIDI composer.
 inlets=1;
-outlets=1;
+outlets=typeof gbwave==="function"?2:1;
 var timer=null, currentFrame=null, history=[], parentId=0, receiverId=0;
 var activeSources={}, ignored=0, received=0;
-function report(s) { outlet(0,["set",s]); }
+function report(s) {
+    outlet(0,["set",s]);
+    if (outlets===2 && !currentFrame) outlet(1,["scopeoff",encodeURIComponent(s)]);
+}
 function initialize() {
     parentId=Number(new LiveAPI(null,"this_device canonical_parent").id);
     receiverId=Number(new LiveAPI(null,"this_device").id);

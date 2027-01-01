@@ -1,0 +1,114 @@
+// Only the floating view receives scope messages. No audio is synthesized here.
+var traces=new Map(), incoming=null, identity="", lastMessage=0, revision=0;
+var scopeStatus="Waiting for analyzer and kick", zoom=1, center=.5;
+const ice=[.39,.78,1], coral=[1,.57,.35];
+function clearScope() {
+    revision=Date.now();
+    traces.clear();
+    incoming=null;
+}
+function scopeoff(message) {
+    clearScope();
+    scopeStatus=decodeURIComponent(String(message));
+    mg.redraw();
+}
+function scopebegin(source,epoch,seq,ppq,route,rate,length,attack,bins) {
+    const key=JSON.stringify([source,epoch,route,rate]);
+    if (key!==identity) { traces.clear(); identity=key; }
+    incoming={seq,ppq,route:decodeURIComponent(String(route)),rate,length,attack,bins,data:[]};
+}
+function scopepart(i,...values) {
+    const f=incoming;
+    if (!f || f.data.length!==i) return;
+    f.data.push(...values);
+    if (f.data.length!==f.bins*4) return;
+    incoming=null;
+    const now=Date.now(), ms=f.length*1000/f.rate;
+    lastMessage=now;
+    scopeStatus="Waiting for selected beat";
+    const order=enabledSlots(slots);
+    const index=((f.ppq%(4*order.length))+4*order.length)%(4*order.length);
+    // Wait for a complete interval following a commit, including poll and transfer.
+    if (moving && !(drag && drag.started) && now-revision>ms+250) {
+        f.time=now;
+        traces.set(order[Math.floor(index/4)]*4+index%4,f);
+    }
+    mg.redraw();
+}
+function scopeClick(l,x,y) {
+    const w=mg.size[0], local=y-l.h;
+    if (local<34 && x>=w-200) {
+        const index=clamp(Math.floor((x-w+200)/46),0,3);
+        zoom=[1,2,4,8][index];
+        if (zoom===1) center=.5;
+    } else if (local>=34 && local<mg.size[1]-l.h-25) {
+        const left=clamp(center-.5/zoom,0,1-1/zoom);
+        center=left+clamp((x-28)/(w-56),0,1)/zoom;
+        zoom=Math.min(8,zoom*2);
+    }
+    mg.redraw();
+}
+function plotEnvelope(f,channel,x,y,w,h,left,c) {
+    const count=f.bins/zoom, offset=Math.round(left*f.bins);
+    const mid=y+h/2, gain=h*.46/Math.max(1,f.peak);
+    const dx=w/count;
+    color(c);
+    mg.set_line_width(1.1);
+    for (let j=0;j<count;j++) {
+        const i=2*(channel*f.bins+offset+j), a=x+(j+.5)*dx;
+        const hi=mid-gain*f.data[i+1],lo=mid-gain*f.data[i];
+        if (j===0) mg.move_to(a,hi);
+        else mg.line_to(a,hi);
+        mg.line_to(a,lo);
+    }
+    mg.stroke();
+}
+function scopePaint(l,g) {
+    const [w,h]=mg.size, top=l.h, x=28, y=top+43, width=w-56, height=h-y-32;
+    if (height<30) return;
+    const f=traces.get(slot*4+beat), now=Date.now();
+    const age=f?now-f.time:Infinity;
+    const stale=f && (now-lastMessage>2000 ||
+        age>(enabledSlots(slots).length*4+1)*1000*f.length/f.rate+500);
+    const disabled=!slots[slot].enabled;
+    const status=!moving?"Stopped   /   play to capture":disabled?"Bar disabled":
+        drag && drag.started?"Editing   /   waiting for a complete beat":
+        stale?"Stale capture   /   check playback and kick":!f?scopeStatus:"";
+    rect(0,top,w,1,dull);
+    label("BAR "+(slot+1)+"   /   BEAT "+(beat+1),82,top+18,white,12);
+    label("KICK",176,top+18,coral,11);
+    label("BASS",226,top+18,ice,11);
+    label("MIDI",278,top+18,mint,11);
+    if (w>650) label("Analyzer input  /  phase unverified",(w+95)/2,top+18,gold,11);
+    [1,2,4,8].forEach((n,i)=>{
+        rect(w-200+46*i,top+7,40,22,n===zoom?mint:panel);
+        label(n===1?"FULL":n+"x",w-180+46*i,top+18,n===zoom?ink:white,10);
+    });
+    rect(x,y,width,height,[.047,.061,.081]);
+    if (status) { label(status,w/2,y+height/2,soft,13); return; }
+    if (!f.peak) f.peak=Math.max(1,...f.data.map(Math.abs));
+    const left=Math.round(clamp(center-.5/zoom,0,1-1/zoom)*f.bins)/f.bins;
+    const ms=1000*f.length/f.rate;
+    for (let j=0;j<=8;j++) {
+        const a=x+width*j/8, pos=left+j/(8*zoom);
+        rect(a,y,1,height,j%2?panel:dull);
+        if (j%2===0) label((pos*ms).toFixed(1)+" ms",a,h-16,soft,10);
+    }
+    rect(x,y+height/2,width,1,dull);
+    for (const item of song.gestures) {
+        const a=clamp((item.startBeat-beat-left)*zoom,0,1);
+        const b=clamp((endOf(item)-beat-left)*zoom,0,1);
+        if (a>=b) continue;
+        const c=item===g?mint:soft;
+        rect(x+a*width,y+2,(b-a)*width,3,c);
+        if (item.startBeat-beat>=left) rect(x+a*width,y,1,height,c);
+        if (endOf(item)-beat<=left+1/zoom) rect(x+b*width,y,1,height,c);
+    }
+    plotEnvelope(f,1,x,y,width,height,left,coral);
+    plotEnvelope(f,0,x,y,width,height,left,ice);
+    const start=left===0?"KICK":("+"+left.toFixed(3)+" beat");
+    const end=left+1/zoom===1?"NEXT KICK":"+"+(left+1/zoom).toFixed(3)+" beat";
+    label(start,68,y-8,coral,10);
+    label(end,w-69,y-8,coral,10);
+    label(f.route.slice(0,40)+"    /    "+f.rate/1000+" kHz    /    #"+f.seq,w/2,y-8,soft,10);
+}
