@@ -97,3 +97,17 @@ test("adaptive gate shifts do not move the local kick anchor across ring wrap",(
     assert.equal(ctx.onset(4998),5001);
     assert.equal(ctx.onset(5001),5001);
 });
+test("deferred frames recover a script reload without a live.thisdevice bang",()=>{
+    const h=harness("gb_receive.js",11),ctx=h.ctx;
+    vm.runInContext(fs.readFileSync(__dirname+"/gb_receive.js","utf8"),ctx);
+    const send=track=>ctx.gbframe(track,12,"e",1,48000,0,24000,37,"t10000",1,1,...Array(256).fill(0));
+    assert.equal(ctx.receiverId,0);
+    send(20);
+    assert.equal(ctx.receiverId,11);
+    assert.equal(ctx.currentFrame,null);
+    send(10);
+    assert.equal(ctx.currentFrame.source,12);
+    h.advance(2100);
+    ctx.expire();
+    assert.equal(ctx.currentFrame,null);
+});

@@ -223,3 +223,21 @@ test("foreign metrics, malformed values and stale sequences cannot attach to a f
     rx.gbframe(10,12,"e",13,48000,24000,24000,2,"t"+Date.now(),1,1,...Array(256).fill(0));
     assert.equal(rx.currentFrame.analysis,undefined);
 });
+test("LinkReport writes the complete frame within Max string limits",()=>{
+    const {tx,rx,deliver}=pair();
+    tx.transmit(0,24000);
+    deliver();
+    let text="", closed=false;
+    rx.File=class {
+        constructor(){this.isopen=true;}
+        writestring(s){text+=s.slice(0,32767);}
+        close(){closed=true;}
+    };
+    rx.currentFrame.detail.fill(.1234567890123);
+    rx.inspect(1);
+    assert.ok(closed && text.length>32767);
+    const report=JSON.parse(text);
+    assert.equal(report.detail.length,12288);
+    assert.equal(report.analysis.length,248);
+    assert.equal(report.bins.length,256);
+});

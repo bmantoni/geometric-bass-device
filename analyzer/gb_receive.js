@@ -28,6 +28,9 @@ function expire() {
 }
 function notifydeleted() { if (timer) timer.cancel(); }
 function gbframe(track,source,epoch,seq,rate,start,length,attack,stamp,first,next,...bins) {
+    // Loading another instance can recompile a shared external script
+    // without repeating the original device's live.thisdevice bang.
+    if (!receiverId || !timer) initialize();
     received++;
     const now=Date.now();
     const age=now-Number(String(stamp).slice(1));
@@ -35,7 +38,7 @@ function gbframe(track,source,epoch,seq,rate,start,length,attack,stamp,first,nex
         age<0 || age>1000 || rate<=0 || length<=0 || !track) { ignored++; return; }
     const parent=new LiveAPI(null,"this_device canonical_parent");
     parentId=Number(parent.id);
-    if (track!==parentId) { ignored++; return; }
+    if (!receiverId || track!==parentId) { ignored++; return; }
     const devices=parent.get("devices").map(Number);
     if (devices.indexOf(receiverId)<0 || devices.indexOf(source)<=devices.indexOf(receiverId)) {
         ignored++; return;
@@ -60,8 +63,11 @@ function inspect(n) {
     if (!n) return;
     const f=new File("D:/dev/bass-device/m2-captures/link-"+Date.now()+".json","write","TEXT");
     if (!f.isopen) return;
-    f.writestring(JSON.stringify({parentId,receiverId,received,ignored,live:!!currentFrame,history,
+    const json=JSON.stringify({parentId,receiverId,received,ignored,live:!!currentFrame,history,
         analysis:currentFrame && currentFrame.analysis,detail:currentFrame && currentFrame.detail,
-        bins:currentFrame ? currentFrame.bins : []}));
-    f.close();
+        bins:currentFrame ? currentFrame.bins : []});
+    // Max File.writestring truncated a detailed scope report at 32,767 bytes.
+    try {
+        for (let i=0;i<json.length;i+=8192) f.writestring(json.slice(i,i+8192));
+    } finally { f.close(); }
 }

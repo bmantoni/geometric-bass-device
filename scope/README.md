@@ -106,5 +106,51 @@ all 12,288 extrema exactly and all 248 metrics within 5 × 10⁻¹² for one
 of these beats. The test harness supplied samples from disk and simulated
 Max messages. This does not establish timing or overhead inside Live.
 Run `python -m unittest discover -s scope` for patch wiring, export and
-verifier checks. The installed analysis update still needs a fresh Live
-pass covering display, performance, duplicate isolation and recall.
+verifier checks.
+
+## Live analysis pass after Set recall
+
+Live 12.4.17, M2 Scope, 120 BPM, 48 kHz, Kick 2 Post FX. After opening
+a blank Set and reopening the test Set, Inspect confirmed the route.
+The user confirmed the heatmap, band selector and correlation display
+and heard clean playback. An original-track report contained 14 consecutive
+24,000-sample intervals with the expected PPQ wrap and 2–7 ms spent on
+analysis per beat (median 3 ms). This excludes transport and rendering.
+
+Compare pre-midiout traces over whole bars from zero. Both the preceding
+Summing version and the analysis version repeated the same 398 messages
+for 11 complete bars (4,378 messages). Each run entered one more bar before
+Stop. All 34 attacks had releases and final bend was centered. Message
+times were excluded. Process CPU divided by elapsed time was 44.3% of one
+logical core before and 41.8% after, over 18.2 and 19.0 seconds respectively.
+These short whole-process samples show no obvious regression and cannot
+establish a speedup, worst-case load or audio-thread deadlines.
+
+A detailed JSON export stopped after 32,767 bytes with one Max file write.
+Write in 8,192-character chunks. On a fresh copy at zero fader with the
+composer enabled, LinkReport frame 12 matched all 12,288 signed extrema
+of the simultaneous WAV exactly. The maximum absolute error across 248
+analysis values was below 7 × 10⁻¹³. With only the copied composer disabled,
+frame 33 matched the WAV exactly, including all unavailable markers.
+
+Loading a duplicate after updating the external receiver script left the
+original receiver with ID zero. The deferred frame handler now reinitializes
+a missing identity or timer and still checks parent and device order.
+Repeat by duplicating the bass track, lowering the copy's fader and setting
+only its composer Enable to zero. Original receiver 16 accepted 11 sounding
+frames from 15 and ignored 11. Copied receiver 32 accepted 16 frames from
+33 with no bass above threshold and ignored 16. Both groups had 24,000
+samples per beat and complete analysis. Reports were taken at different
+points in playback.
+
+With the copied composer back on, set only the copied analyzer to No Input
+and verify by Inspect. Its next report after playback had live=false, no
+analysis or detail, and 35 ignored out of 55 received including prior runs.
+The 20 historical entries belonged to the earlier silent test. The original
+had 11 new intervals with live=true. Remove the copy. The original then
+reported 15 contiguous beats on Kick 2 Post FX. Frame 424 matched all
+12,288 extrema exactly with maximum metric error below 2 × 10⁻¹².
+The lab export fix and receiver recovery both ran on the original track.
+
+The direct-track checks passed. Rack grouping and recall require a separate
+Live check.
