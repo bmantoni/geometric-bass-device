@@ -1,0 +1,48 @@
+name: Release GeoBass
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test the sequencer, analyzer and production package
+        run: |
+          node --test model/*.test.js sequencer/*.test.js editor/*.test.js analyzer/*.test.js scope/*.test.js production/*.test.js
+          python -m unittest discover -s production
+      - name: Build the Live devices
+        run: python production/build.py
+      - name: Publish the tagged build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          notes="docs/releases/$tag.md"
+          title="GeoBass $tag"
+          args=()
+          if [[ "$tag" == v0.1.0 ]]; then
+            title="$title — Alpha"
+            args+=(--prerelease)
+          elif [[ "$tag" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          if [[ -f "$notes" ]]; then
+            args+=(--notes-file "$notes")
+          else
+            args+=(--generate-notes)
+          fi
+          gh release create "$tag" production/dist/GeoBass.zip --verify-tag --title "$title" "${args[@]}"

@@ -4,6 +4,8 @@
 
 Draw gestures in a radial editor instead of placing notes in Ableton Live’s piano roll. GeoBass turns each gesture into a MIDI note with a pitch curve. In the same view, check the phase relationship between your bass synth and kick to see where they reinforce or cancel each other.
 
+**[Download GeoBass v0.1.0 Alpha](https://github.com/bmantoni/geometric-bass-device/releases/download/v0.1.0/GeoBass.zip)** · [Release notes](https://github.com/bmantoni/geometric-bass-device/releases/tag/v0.1.0) · [Installation](#install-the-devices)
+
 ## Motivation
 
 Conventional rolling and galloping basslines are already easy to create with a piano roll and Serum. This project focuses on the more organic, asymmetric, Zenon-influenced psytech approach, with longer sliding movements in the space between kicks, subtle pitch curves, intentional silence, and repeated four-beat motifs that evolve over time.
@@ -35,9 +37,11 @@ You'll need **Ableton Live with Max for Live** and **Serum 2**. GeoBass has been
 
 ### Install the devices
 
-1. Unzip `GeoBass.zip`. If you’re starting from the source code, run `python production/build.py` in the repository root with Python 3.10 or newer to create `production/dist/GeoBass.zip` first.
+1. Unzip `GeoBass.zip`. The download includes both devices and their supporting files.
 2. Merge the extracted `Presets` folder into your **Live User Library**. Keep each Max device with its accompanying JavaScript files.
 3. In Live's browser, search for **GeoBass MIDI** and **GeoBass Analyzer**.
+
+If you prefer to build from source, run `python production/build.py` in the repository root with Python 3.10 or newer to create `production/dist/GeoBass.zip`.
 
 ### Set up a bass track
 
