@@ -145,9 +145,35 @@ Reports were requested at different times. Measured message age was 1–5 ms
 for reference frames and 2–79 ms for composer frames (10 of 11 at most 7 ms).
 These wall-clock ages exclude onset detection, polling and drawing time.
 
+### M2 Beat Link recall and isolation
+
+At 48 kHz with 256-sample buffers, both senders reported Ref kick Post FX
+after reopening. Inspect was toggled without reselecting Source or Tap.
+During the first run the composer accepted 11 Serum intervals and ignored
+11 foreign frames. The reference monitor accepted 16 and ignored 16. Every
+reference interval was 24,000 samples with bass at +37 and contiguous
+endpoints. Counts are snapshots taken at different times during playback.
+
+Duplicate the Link test track in Live and set only the copied composer’s
+Enable to zero. The duplicate kept its own receiver and sender IDs and
+restored Ref kick Post FX. Its first ten intervals all had attack -1 (no
+bass above threshold). The original still reported Serum attacks, and the
+reference kept its +37 pulse. A gap between separate transport runs was
+excluded when checking continuity.
+
+Re-enable the duplicate and select No Input on its sender. After stale
+expiry the next report delta was 30 messages received, 30 ignored and
+zero accepted. Removing the duplicate’s sender produced another 28
+received and 28 ignored. Both reports had live=false. The 24 retained
+historical summaries were unchanged. After removing the temporary track,
+another playback check returned 11 Serum and 16 reference frames, again
+with +37 throughout the reference. This covers direct-track routing and
+a disconnected sender after expiry. Rack nesting, track reordering and
+instant invalidation during playback remain untested.
+
 ## Open work
 
-Test reload, actual track duplication, deletion, missing routing, transport
+Test transport
 jumps, performance under load, other sample rates and latency, monitoring,
 delay compensation and track offsets. Verify real kick detection and
 MIDI timing with the link active before using data for phase decisions.
