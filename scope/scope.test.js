@@ -108,3 +108,60 @@ test("floating canvas paints both envelopes and zooms without editing MIDI",()=>
     ctx.paint();
     assert.ok(labels.some(s=>s.includes("Stopped")));
 });
+test("gesture edits keep the selected capture muted until its own full beat returns",()=>{
+    let now=10000;
+    const labels=[], colors=[];
+    const mg=new Proxy({size:[1020,790],text_measure:s=>[s.length*6,10],
+        show_text:s=>labels.push(s)}, {get:(obj,key)=>obj[key]||(()=>{})});
+    const ctx=vm.createContext({mgraphics:mg,Date:{now:()=>now}});
+    script(ctx,"../editor/gb_radial_ui.js","view.js");
+    Object.assign(ctx,{large:true,moving:true,plotEnvelope:(...args)=>colors.push(args.at(-1))});
+    const state=ctx.packSequence(ctx.slots);
+    ctx.syncgroove(state);
+    function frame(ppq,seq,source=12) {
+        ctx.scopebegin(source,"epoch",seq,ppq,"Kick",48000,24000,37,128);
+        ctx.scopepart(0,...Array(512).fill(.25));
+    }
+    function paint() {
+        colors.length=labels.length=0;
+        ctx.paint();
+        return labels.find(s=>s.includes("Previous capture"));
+    }
+    now+=1000;
+    frame(1,1);
+    assert.equal(paint(),undefined);
+    const live=colors.slice();
+    assert.equal(live.length,2);
+    ctx.drag={started:true};
+    assert.match(paint(),/Editing/);
+    const muted=colors.slice();
+    assert.equal(muted.length,2);
+    for (let i=0;i<2;i++) assert.notDeepEqual(muted[i],live[i]);
+    now+=5000;
+    frame(1,2);
+    assert.match(paint(),/Editing/);
+    ctx.syncgroove(state);
+    assert.match(paint(),/Waiting for beat 2/);
+    assert.deepEqual(colors,muted);
+    now+=300;
+    frame(1,3);
+    now+=800;
+    frame(2,4);
+    assert.equal(ctx.traces.get(1).seq,1);
+    assert.match(paint(),/Waiting/);
+    frame(1,5);
+    assert.equal(paint(),undefined);
+    assert.deepEqual(colors,live);
+    assert.equal(ctx.traces.get(1).seq,5);
+    ctx.draftview(encodeURIComponent(JSON.stringify(ctx.song)));
+    assert.match(paint(),/Editing/);
+    ctx.syncgroove(state);
+    assert.match(paint(),/Waiting/);
+    frame(2,6,99);
+    paint();
+    assert.equal(colors.length,0);
+    now+=1000;
+    frame(1,7,99);
+    ctx.syncgroove(ctx.packSequence([ctx.slots[0],ctx.slots[0]]));
+    assert.equal(ctx.traces.size,0);
+});

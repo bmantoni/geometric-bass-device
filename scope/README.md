@@ -22,7 +22,11 @@ crossing, which can differ from the grid. Both channels share the same
 vertical scale. Click in the plot to zoom around a point, or use Full,
 2x, 4x and 8x. The view uses up to 2,048 min/max pairs per channel, about
 12 samples per pair at 48 kHz and 120 BPM. Zoom enlarges those bins.
-It cannot resolve individual samples. Stopping clears the view.
+It cannot resolve individual samples. During gesture edits the last complete waveform for that bar and beat
+stays visible in muted colors. MIDI markers follow the edit. The previous
+capture label remains until that beat is recaptured after release.
+Stopping, losing the analyzer, changing source or changing the enabled
+bar order clears the comparison.
 
 The sender stamps the write position with transport PPQ and estimates the
 nearest beat at the detected onset. Intervals outside a 0.1% tolerance

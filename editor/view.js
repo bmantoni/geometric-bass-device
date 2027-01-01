@@ -13,9 +13,9 @@ const ink = [0.08,0.095,0.12], panel = [.15,.18,.215], dull = [.32,.39,.44],
     soft = [.68,.74,.78], white = [.94,.96,.97], mint = [.35,.9,.74], gold = [1,.72,.36];
 
 function syncgroove(data) {
-    if (typeof clearScope==="function") clearScope();
     cancelPreview();
     slots=unpackSequence(data);
+    if (typeof scopeCommit==="function") scopeCommit();
     slot=Math.min(slot,slots.length-1);
     song=slots[slot].groove;
     drag = null;
@@ -282,6 +282,7 @@ function cancelPreview() {
     pendingPreview=null;
 }
 function draftview(data) {
+    if (typeof scopeDraft==="function") scopeDraft();
     song=Groove.parse(decodeURIComponent(String(data)));
     if (active()) beat=Math.floor(active().startBeat);
     mg.redraw();

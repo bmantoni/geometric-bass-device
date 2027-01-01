@@ -2,6 +2,23 @@
 var traces=new Map(), incoming=null, identity="", lastMessage=0, revision=0;
 var scopeStatus="Waiting for analyzer and kick", zoom=1, center=.5;
 const ice=[.39,.78,1], coral=[1,.57,.35];
+const priorKick=[.60,.51,.46], priorBass=[.40,.51,.59];
+var scopeOrder="", peerEditing=false;
+function scopeDraft() { peerEditing=true; }
+function scopeEditing() { return peerEditing || !!(drag && drag.started); }
+function scopeCommit() {
+    const order=enabledSlots(slots).join(",");
+    peerEditing=false;
+    if (scopeOrder!==order) {
+        scopeOrder=order;
+        clearScope();
+        return;
+    }
+    // Keep each beat's last complete trace until that exact slot and beat return.
+    revision=Date.now();
+    incoming=null;
+    for (const f of traces.values()) f.previous=true;
+}
 function clearScope() {
     revision=Date.now();
     traces.clear();
@@ -29,7 +46,7 @@ function scopepart(i,...values) {
     const order=enabledSlots(slots);
     const index=((f.ppq%(4*order.length))+4*order.length)%(4*order.length);
     // Wait for a complete interval following a commit, including poll and transfer.
-    if (moving && !(drag && drag.started) && now-revision>ms+250) {
+    if (moving && !scopeEditing() && now-revision>ms+250) {
         f.time=now;
         traces.set(order[Math.floor(index/4)]*4+index%4,f);
     }
@@ -68,16 +85,19 @@ function scopePaint(l,g) {
     if (height<30) return;
     const f=traces.get(slot*4+beat), now=Date.now();
     const age=f?now-f.time:Infinity;
+    const editing=scopeEditing();
+    const previous=f && (editing || f.previous);
+    const cycle=(enabledSlots(slots).length*4+1)*1000*(f?f.length/f.rate:0)+500;
     const stale=f && (now-lastMessage>2000 ||
-        age>(enabledSlots(slots).length*4+1)*1000*f.length/f.rate+500);
+        (!editing && (previous?now-revision:age)>cycle));
     const disabled=!slots[slot].enabled;
     const status=!moving?"Stopped   /   play to capture":disabled?"Bar disabled":
-        drag && drag.started?"Editing   /   waiting for a complete beat":
         stale?"Stale capture   /   check playback and kick":!f?scopeStatus:"";
+    const kickColor=previous?priorKick:coral, bassColor=previous?priorBass:ice;
     rect(0,top,w,1,dull);
     label("BAR "+(slot+1)+"   /   BEAT "+(beat+1),82,top+18,white,12);
-    label("KICK",176,top+18,coral,11);
-    label("BASS",226,top+18,ice,11);
+    label("KICK",176,top+18,kickColor,11);
+    label("BASS",226,top+18,bassColor,11);
     label("MIDI",278,top+18,mint,11);
     if (w>650) label("Analyzer input  /  phase unverified",(w+95)/2,top+18,gold,11);
     [1,2,4,8].forEach((n,i)=>{
@@ -104,11 +124,14 @@ function scopePaint(l,g) {
         if (item.startBeat-beat>=left) rect(x+a*width,y,1,height,c);
         if (endOf(item)-beat<=left+1/zoom) rect(x+b*width,y,1,height,c);
     }
-    plotEnvelope(f,1,x,y,width,height,left,coral);
-    plotEnvelope(f,0,x,y,width,height,left,ice);
+    plotEnvelope(f,1,x,y,width,height,left,kickColor);
+    plotEnvelope(f,0,x,y,width,height,left,bassColor);
     const start=left===0?"KICK":("+"+left.toFixed(3)+" beat");
     const end=left+1/zoom===1?"NEXT KICK":"+"+(left+1/zoom).toFixed(3)+" beat";
-    label(start,68,y-8,coral,10);
-    label(end,w-69,y-8,coral,10);
-    label(f.route.slice(0,40)+"    /    "+f.rate/1000+" kHz    /    #"+f.seq,w/2,y-8,soft,10);
+    label(start,68,y-8,kickColor,10);
+    label(end,w-69,y-8,kickColor,10);
+    if (previous) {
+        const state=editing?"Editing":"Waiting for beat "+(beat+1);
+        label("Previous capture   /   "+state,w/2,y-8,soft,10);
+    } else label(f.route.slice(0,40)+"    /    "+f.rate/1000+" kHz    /    #"+f.seq,w/2,y-8,soft,10);
 }
