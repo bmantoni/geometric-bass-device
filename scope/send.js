@@ -30,7 +30,9 @@ function publishScope(bass,kick,length) {
     if (!valid) { outlet(0,["gbgap",...head]); return; }
     // Keep each control list short. The final bin includes the next onset.
     const bins=Math.min(2048,Math.floor((length+1)/128)*128);
-    const values=extrema(bass,bins).concat(extrema(kick,bins));
+    // Sum before binning. Peaks in one bin can occur at different samples.
+    const sum=bass.map((v,i)=>v+kick[i]);
+    const values=extrema(bass,bins).concat(extrema(kick,bins),extrema(sum,bins));
     for (let i=0;i<values.length;i+=256)
         outlet(0,["gbwave",...head,anchorBeat,anchorRoute,bins,i,...values.slice(i,i+256)]);
 }

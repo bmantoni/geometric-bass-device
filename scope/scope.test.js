@@ -46,7 +46,7 @@ test("real frame boundaries, signed extrema and PPQ survive the chunk protocol",
     assert.equal(decodeURIComponent(header[5]),"Kick 2 / Post FX");
     assert.equal(header[8],37);
     const data=parts.flatMap(p=>p.slice(2));
-    assert.equal(data.length,8192);
+    assert.equal(data.length,12288);
     assert.equal(data[6],-.4);
     assert.equal(data[4097],.7);
     assert.equal(data.at(-1),.6);
@@ -55,7 +55,7 @@ test("a lost packet or wrong parent cannot publish a partial trace",()=>{
     for (const foreign of [false,true]) {
         const {tx,deliver}=pair();
         tx.transmit(0,24000);
-        assert.ok(!deliver(foreign?-1:256,foreign).some(m=>m[0]==="scopebegin"));
+        assert.ok(!deliver(foreign?-1:8192,foreign).some(m=>m[0]==="scopebegin"));
     }
 });
 test("reject off-grid intervals and jumps",()=>{
@@ -104,6 +104,19 @@ test("floating canvas paints both envelopes and zooms without editing MIDI",()=>
     ctx.onclick(981,565);
     assert.equal(ctx.zoom,8);
     ctx.paint();
+    const capture=ctx.traces.get(1);
+    const channels=[];
+    ctx.plotEnvelope=(f,ch)=>{assert.equal(f,capture);channels.push(ch);};
+    ctx.onclick(690,565);
+    ctx.paint();
+    assert.deepEqual(channels,[2]);
+    assert.ok(labels.includes("KICK + BASS"));
+    assert.equal(ctx.zoom,8);
+    mg.size=[660,600];
+    ctx.onclick((880-250)*.75,ctx.layout().h+18);
+    ctx.paint();
+    assert.deepEqual(channels,[2,1,0]);
+    assert.equal(ctx.zoom,8);
     ctx.running(0);
     ctx.paint();
     assert.ok(labels.some(s=>s.includes("Stopped")));
@@ -120,7 +133,7 @@ test("gesture edits keep the selected capture muted until its own full beat retu
     ctx.syncgroove(state);
     function frame(ppq,seq,source=12) {
         ctx.scopebegin(source,"epoch",seq,ppq,"Kick",48000,24000,37,128);
-        ctx.scopepart(0,...Array(512).fill(.25));
+        ctx.scopepart(0,...Array(768).fill(.25));
     }
     function paint() {
         colors.length=labels.length=0;
@@ -164,4 +177,22 @@ test("gesture edits keep the selected capture muted until its own full beat retu
     frame(1,7,99);
     ctx.syncgroove(ctx.packSequence([ctx.slots[0],ctx.slots[0]]));
     assert.equal(ctx.traces.size,0);
+});
+test("sum is sample-aligned, signed and unclipped before min/max reduction",()=>{
+    const {tx,deliver}=pair();
+    // Identical extrema in the first two bins but opposite interference.
+    tx.ring.peek=(channel,start,n)=>{
+        const values=Array(n).fill(0);
+        values[0]=channel===1?.75:-.75;
+        values[1]=-values[0];
+        values[12]=.75;
+        values[13]=-.75;
+        values[channel===1?24:25]=.75;
+        values[n-1]=channel===1?-.125:.5;
+        return values;
+    };
+    tx.transmit(0,24000);
+    const sum=deliver().slice(1).flatMap(p=>p.slice(2)).slice(8192);
+    assert.deepEqual(sum.slice(0,6),[0,0,-1.5,1.5,0,.75]);
+    assert.equal(sum.at(-1),.375);
 });

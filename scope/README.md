@@ -28,6 +28,18 @@ capture label remains until that beat is recaptured after release.
 Stopping, losing the analyzer, changing source or changing the enabled
 bar order clears the comparison.
 
+**Overlay** shows the independent traces. **Summing** shows a lavender
+trace of kick left plus bass left at their captured levels. The analyzer
+adds each pair of signed samples before measuring display extrema, including
+the next onset. No clipping or averaging is applied. All three traces
+share one vertical scale per capture. Toggle instantly at the same zoom
+to compare reinforcement and cancellation. This is a visual check at the
+analyzer inputs. Mixer gains, Track Delay and downstream processing may
+change the result at Main. The toggle has no effect on audio or MIDI.
+
+Update the sender, receiver and UI scripts together and reload both
+devices. The link now carries three envelopes in up to 48 chunks per beat.
+
 The sender stamps the write position with transport PPQ and estimates the
 nearest beat at the detected onset. Intervals outside a 0.1% tolerance
 or changes in route are withheld. The receiver accepts only complete sets

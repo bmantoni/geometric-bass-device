@@ -3,6 +3,8 @@ var traces=new Map(), incoming=null, identity="", lastMessage=0, revision=0;
 var scopeStatus="Waiting for analyzer and kick", zoom=1, center=.5;
 const ice=[.39,.78,1], coral=[1,.57,.35];
 const priorKick=[.60,.51,.46], priorBass=[.40,.51,.59];
+var summing=false;
+const sumColor=[.82,.68,1], priorSum=[.55,.48,.62];
 var scopeOrder="", peerEditing=false;
 function scopeDraft() { peerEditing=true; }
 function scopeEditing() { return peerEditing || !!(drag && drag.started); }
@@ -38,7 +40,7 @@ function scopepart(i,...values) {
     const f=incoming;
     if (!f || f.data.length!==i) return;
     f.data.push(...values);
-    if (f.data.length!==f.bins*4) return;
+    if (f.data.length!==f.bins*6) return;
     incoming=null;
     const now=Date.now(), ms=f.length*1000/f.rate;
     lastMessage=now;
@@ -52,15 +54,20 @@ function scopepart(i,...values) {
     }
     mg.redraw();
 }
+function headerScale(w) { return Math.min(1,w/880); }
 function scopeClick(l,x,y) {
-    const w=mg.size[0], local=y-l.h;
-    if (local<34 && x>=w-200) {
+    const scale=headerScale(mg.size[0]), local=y-l.h;
+    const w=mg.size[0]/scale;
+    if (local<34) x/=scale;
+    if (local>=7 && local<=29 && x>=w-368 && x<w-212) {
+        summing=x<w-290;
+    } else if (local<34 && x>=w-200) {
         const index=clamp(Math.floor((x-w+200)/46),0,3);
         zoom=[1,2,4,8][index];
         if (zoom===1) center=.5;
     } else if (local>=34 && local<mg.size[1]-l.h-25) {
         const left=clamp(center-.5/zoom,0,1-1/zoom);
-        center=left+clamp((x-28)/(w-56),0,1)/zoom;
+        center=left+clamp((x-28)/(mg.size[0]-56),0,1)/zoom;
         zoom=Math.min(8,zoom*2);
     }
     mg.redraw();
@@ -95,15 +102,29 @@ function scopePaint(l,g) {
         stale?"Stale capture   /   check playback and kick":!f?scopeStatus:"";
     const kickColor=previous?priorKick:coral, bassColor=previous?priorBass:ice;
     rect(0,top,w,1,dull);
-    label("BAR "+(slot+1)+"   /   BEAT "+(beat+1),82,top+18,white,12);
-    label("KICK",176,top+18,kickColor,11);
-    label("BASS",226,top+18,bassColor,11);
-    label("MIDI",278,top+18,mint,11);
-    if (w>650) label("Analyzer input  /  phase unverified",(w+95)/2,top+18,gold,11);
-    [1,2,4,8].forEach((n,i)=>{
-        rect(w-200+46*i,top+7,40,22,n===zoom?mint:panel);
-        label(n===1?"FULL":n+"x",w-180+46*i,top+18,n===zoom?ink:white,10);
+    const scale=headerScale(w), hw=w/scale;
+    const sumInk=previous?priorSum:sumColor;
+    mg.save();
+    mg.translate(0,top);
+    mg.scale(scale,1);
+    label("BAR "+(slot+1)+"   /   BEAT "+(beat+1),82,18,white,12);
+    if (summing) label("KICK + BASS",201,18,sumInk,11);
+    else {
+        label("KICK",176,18,kickColor,11);
+        label("BASS",226,18,bassColor,11);
+    }
+    label("MIDI",278,18,mint,11);
+    label("Analyzer input  /  phase unverified",(hw-70)/2,18,gold,11);
+    ["Summing","Overlay"].forEach((title,i)=>{
+        const bx=hw-368+78*i, on=summing===(i===0);
+        rect(bx,7,76,22,on?mint:panel);
+        label(title,bx+38,18,on?ink:white,11);
     });
+    [1,2,4,8].forEach((n,i)=>{
+        rect(hw-200+46*i,7,40,22,n===zoom?mint:panel);
+        label(n===1?"FULL":n+"x",hw-180+46*i,18,n===zoom?ink:white,10);
+    });
+    mg.restore();
     rect(x,y,width,height,[.047,.061,.081]);
     if (status) { label(status,w/2,y+height/2,soft,13); return; }
     if (!f.peak) f.peak=Math.max(1,...f.data.map(Math.abs));
@@ -124,8 +145,11 @@ function scopePaint(l,g) {
         if (item.startBeat-beat>=left) rect(x+a*width,y,1,height,c);
         if (endOf(item)-beat<=left+1/zoom) rect(x+b*width,y,1,height,c);
     }
-    plotEnvelope(f,1,x,y,width,height,left,kickColor);
-    plotEnvelope(f,0,x,y,width,height,left,bassColor);
+    if (summing) plotEnvelope(f,2,x,y,width,height,left,sumInk);
+    else {
+        plotEnvelope(f,1,x,y,width,height,left,kickColor);
+        plotEnvelope(f,0,x,y,width,height,left,bassColor);
+    }
     const start=left===0?"KICK":("+"+left.toFixed(3)+" beat");
     const end=left+1/zoom===1?"NEXT KICK":"+"+(left+1/zoom).toFixed(3)+" beat";
     label(start,68,y-8,kickColor,10);

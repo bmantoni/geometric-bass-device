@@ -21,9 +21,9 @@ function gbwave(track,source,epoch,seq,ppq,route,bins,index,...chunk) {
     if (!p || p.f!==f || p.ppq!==ppq || p.route!==route || p.bins!==bins ||
         index!==p.data.length) return;
     p.data.push(...chunk);
-    if (p.data.length!==4*bins) return;
+    if (p.data.length!==6*bins) return;
     pending=null;
-    f.scope={ppq,route,bins};
+    f.scope={ppq,route,bins,channels:3};
     history[history.length-1].scope=f.scope;
     outlet(1,["scopebegin",source,epoch,seq,ppq,route,f.rate,f.length,f.attack,bins]);
     for (let i=0;i<p.data.length;i+=256) outlet(1,["scopepart",i,...p.data.slice(i,i+256)]);
