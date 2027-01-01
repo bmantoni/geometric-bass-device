@@ -1,86 +1,88 @@
-# Geometric Bass Device
+# GeoBass
 
 **Compose bass gestures, not bass notes.**
 
-An Ableton Live composition and engineering environment for hypnotic psychedelic bass grooves, with an original radial gesture editor and a paired kick/bass scope.
+Draw gestures in a radial editor instead of placing notes in Ableton Live’s piano roll. GeoBass turns each gesture into a MIDI note with a pitch curve. In the same view, check the phase relationship between your bass synth and kick to see where they reinforce or cancel each other.
 
-> Project status: [M0.1 lab](lab/README.md) and [M0.2 per-note pitch prototype](prototype/README.md#verified-repeat) verified on Live 12.4.17 with Serum 2 VST3. [M0.3 release verification](docs/verification.md#release-results) passed on this setup.
+## Motivation
 
-**M1 completed on Live 12.4.17 with Serum 2 VST3.** Install **GB Radial.amxd**, **gb_radial_engine.js** and **gb_radial_ui.js** together from [editor](editor/README.md). Click Expand for the floating pitch editor and eight-bar sequencer. The [model](model/README.md) and [native sequencer](sequencer/README.md) run without an analyzer. See the [script refresh procedure](sequencer/README.md#external-script-refresh) when updating.
-
-**M2 verified on direct tracks and a single Instrument Rack chain.** See the [scope lab](scope/README.md) for installation and [inside the scope](docs/scope.md) for capture, communication and interference measurements.
-
-**M2.5 complete.** [Install GeoBass MIDI and GeoBass Analyzer](production/README.md) for the clean pair with named routing menus. See [production checks](production/verification.md) for Set recall and reuse.
-
-## Vision
-
-Conventional rolling and galloping basslines are already easy to create with a piano roll and Serum. This project focuses on the more organic, asymmetric, Zenon-influenced psytech approach: longer sliding movements in the space between kicks, subtle pitch curves, intentional silence, and repeated four-beat motifs that evolve over time.
-
-A typical groove might have:
-
-1. A short bass response after the first kick.
-2. A sustained gesture sliding through most of the next inter-kick interval.
-3. A deliberately empty beat.
-4. A shorter, late gesture just before the next kick.
-
-The circular bar is an editing surface, not a decorative visualization:
-- Angle represents musical time within the loop; arc extent represents duration.
-- Radial displacement represents pitch trajectory; missing arcs represent silence.
-- Four kick reference points form a diamond; a moving playhead follows Live.
-- Direct manipulation, fractional pitch, optional snapping and later geometric transformations enable creative discoveries that conventional note-grid editing makes difficult.
+Conventional rolling and galloping basslines are already easy to create with a piano roll and Serum. This project focuses on the more organic, asymmetric, Zenon-influenced psytech approach, with longer sliding movements in the space between kicks, subtle pitch curves, intentional silence, and repeated four-beat motifs that evolve over time.
 
 ## Workflow
 
-~~~text
-One Ableton MIDI track
-  Geometric Bass Composer (Max for Live MIDI Effect)
-                       |
-                       v MIDI / MPE
-                    Serum 2
-                       |
-                       v Audio
-  Geometric Bass Analyzer (optional Max Audio Effect) <--- Kick sidechain
-                       |
-                       v Audio unchanged
-                  Downstream effects
-~~~
+```mermaid
+flowchart LR
+    subgraph Bass["Bass track · GeoBass Instrument Rack"]
+        MIDI["GeoBass MIDI<br/>Radial editor"] -->|MIDI + MPE| Synth["Serum 2"]
+        Synth -->|Bass audio| Analyzer["GeoBass Analyzer"]
+    end
+    Kick["Kick track"] -->|Post FX sidechain| Analyzer
+    Analyzer -->|Bass unchanged| Out["Track output"]
+    Analyzer -. Waveforms and phase analysis .-> MIDI
+    classDef editor fill:#143b37,stroke:#59e6bd,color:#f0fff9
+    classDef audio fill:#18334d,stroke:#64c7ff,color:#f0f8ff
+    classDef kick fill:#482b21,stroke:#ff9159,color:#fff5ee
+    class MIDI editor
+    class Analyzer audio
+    class Kick kick
+```
 
-The analyzer returns captured visualization data to the composer. Refine a selected gesture against actual kick and bass waveforms, from one kick onset through the next. The goal is a reusable rack, with only the kick source needing configuration. The composer must work without an analyzer.
+Serum 2 makes the sound. For MIDI sequencing, you only need **GeoBass MIDI** and your synth. Add **GeoBass Analyzer** after Serum to compare the bass with a kick on another track. The kick feeds the display only.
 
-## Core requirements
+## Get started
 
-- **One-track workflow:** Max for Live MIDI Effect (.amxd) upstream of Serum 2, no separate MIDI-routing track. Ableton-specific is intentional.
-- **MIDI/MPE-first:** external synth generates sound. Monophonic expressive pitch trajectories initially; actual downstream MPE support must be verified in Live. Ordinary pitch bend is an explicitly documented fallback, never a claim of MPE.
-- **Continuous musical model:** independent beat-relative onsets/durations, base note, velocity, pitch curves and intentional rests; optional quantization rather than a mandatory note grid.
-- **Reliability:** tempo/transport sync, deterministic event scheduling, no stuck notes or stale pitch bends, saved Live Set state, tests and reproducible device export.
-- **Geometry as composition:** editable starts/ends, pitch curves, visual playhead and eventually musical-domain transformations and multi-bar evolution.
-- **Audio-aware refinement:** real kick and post-synth bass audio overlay with validated relative timing; monitor only, never alter or mix kick into bass audio. Phase accuracy must be measured, not assumed.
-- **Low friction:** no complicated routing every time a bassline is started; analyzer is optional and pairing should be robust.
+You'll need **Ableton Live with Max for Live** and **Serum 2**. GeoBass has been tested on Windows with Live 12.4.17 Suite, Max 9.1.5 and Serum 2 VST3.
+
+### Install the devices
+
+1. Unzip `GeoBass.zip`. If you’re starting from the source code, run `python production/build.py` in the repository root with Python 3.10 or newer to create `production/dist/GeoBass.zip` first.
+2. Merge the extracted `Presets` folder into your **Live User Library**. Keep each Max device with its accompanying JavaScript files.
+3. In Live's browser, search for **GeoBass MIDI** and **GeoBass Analyzer**.
+
+### Set up a bass track
+
+1. Create a MIDI track and add **GeoBass MIDI → Serum 2 → GeoBass Analyzer** in that order.
+2. Enable MPE for Serum 2 in Live and in Serum itself. Set the MPE pitch bend range to **±48 semitones**. Start with a sustained bass sound so you can hear the slides.
+3. In GeoBass Analyzer, choose your kick track under **Kick Source**. Check that **Capture Tap** shows **Post FX**. For the first pass, use a kick on every quarter note.
+4. Start Live's transport and click **Expand** on GeoBass MIDI. Select a beat and let the sequence loop once to see the captured audio.
+
+### Shape your first groove
+
+One trip around the ring is a four-beat bar. Read clockwise from twelve o'clock. The four corners of the diamond mark the beats.
+
+| Action | How to do it |
+| --- | --- |
+| Add a gesture | Click an empty part of the ring. Leave gaps for rests. |
+| Change timing | Drag an arc to move it, or drag a hollow end handle to trim it. |
+| Shape a slide | Drag a solid point outward to raise pitch or inward to lower it. Use the pitch graph for finer edits. |
+| Delete a gesture | Shift-click the arc or select it and click **Delete gesture**. |
+| Create a variation | Click **Duplicate**, then edit the copy. Select a numbered bar to edit it. **Bar OFF** skips it during playback. |
+
+Try moving the first bass gesture closer to the kick while the loop plays. The MIDI markers follow your edit. The previous waveforms fade to gray until the next full capture of that beat.
+
+### Read the scope
+
+- **Overlay** shows the kick in orange and the bass in blue. **Summing** shows their combined waveform in lavender. Click the waveform to zoom in, or choose **Full** to see the whole beat.
+- **Red** shows cancellation and **teal** shows reinforcement. Stronger color means a stronger interaction. Gray is near neutral. Dark sections have too little signal to measure.
+- Choose **20–60 Hz** to focus on sub-bass. The heatmap and readings follow the selected band while the waveforms stay full range. **Beat correlation** measures how closely the signals move together. **Sum energy** shows how much energy they gain or lose when combined over the beat.
+
+The scope measures the left channels at the analyzer inputs. Mixer Track Delay and later effects can change what you hear at the output. For timing comparisons, enable **Delay Compensation** and keep both tracks' **Track Delay** at zero.
+
+### Save and reuse your rack
+
+Select all three devices on the bass track and press **Ctrl+G** on Windows or **Cmd+G** on Mac. Name the Instrument Rack **GeoBass** and use its Save Preset button to save it in your User Library.
+
+Reopening the same Live Set restores your groove and kick routing. When you drag the rack into a **new Set**, expect **No Input**. Choose that Set's kick track and check the kick meter.
 
 ## Roadmap
 
-| Stage | Deliverable | Issues |
-| --- | --- | --- |
-| M0 — Integration | Single-track proof, asymmetric pattern, audible pitch glide, persistence | [#1](https://github.com/bmantoni/geometric-bass-device/issues/1) |
-| M1 — Composition | Canonical gesture model; interactive radial editor | [#2](https://github.com/bmantoni/geometric-bass-device/issues/2), [#3](https://github.com/bmantoni/geometric-bass-device/issues/3) |
-| M2 — Audio-aware editing | Paired analyzer feasibility and sample alignment; integrated waveform view | [#4](https://github.com/bmantoni/geometric-bass-device/issues/4), [#5](https://github.com/bmantoni/geometric-bass-device/issues/5) |
-| M2 — Audio analysis | Beat heatmap, sub-bass bands and phase correlation. Explore sample zoom, frozen references and stereo/mono compatibility. | [#8](https://github.com/bmantoni/geometric-bass-device/issues/8) |
-| M2.5 — Production packaging | Named routing, clean device builds and reusable GeoBass rack | [#9](https://github.com/bmantoni/geometric-bass-device/issues/9) |
-| M3 — Evolution | Geometric transformations and morphing across bars | [#6](https://github.com/bmantoni/geometric-bass-device/issues/6) |
-| Later | Additional MPE pressure/slide dimensions | [#7](https://github.com/bmantoni/geometric-bass-device/issues/7) |
-
-Milestone ordering guides priorities. See the [M2 rack checks](scope/README.md#instrument-rack-recall-and-isolation) for validated configurations and limits.
-
-### Starting M0
-
-Follow the [implementation and test plan](docs/development.md) for #1. First prove an edit and replay cycle in one reusable Live Set, then build the groove and verify it in Serum 2. Prefer the Live API or Extensions SDK for host automation. Reserve Computer Use for gaps in those interfaces.
-
-## Technical direction
-
-Max for Live, initially Windows + Ableton Live + Serum 2. Use native Max transport and MIDI objects for timing-critical events, with a testable model and JavaScript/custom graphics (e.g., jsui/mgraphics) where suitable. Keep editable sources, configuration, reproducible export steps and validation evidence in Git.
-
-Read [architecture](docs/architecture.md) and [development guardrails](AGENTS.md). The issues define milestone acceptance criteria.
-
-## Non-goals for initial releases
-
-Standalone VST3, JUCE/C++, built-in bass synthesis, mandatory external MIDI routing, automatic phase alignment, unrestricted polyphonic composition, audio effects or a preset marketplace.
+| Stage | Feature | Status | Issues |
+| --- | --- | --- | --- |
+| M0 · Integration | Play sliding bass gestures through Serum 2 on one track | Complete | [#1](https://github.com/bmantoni/geometric-bass-device/issues/1) |
+| M1 · Composition | Draw pitch curves and sequence up to eight bars | Complete | [#2](https://github.com/bmantoni/geometric-bass-device/issues/2), [#3](https://github.com/bmantoni/geometric-bass-device/issues/3) |
+| M2 · Waveforms | Compare kick and bass audio while editing gestures | Complete | [#4](https://github.com/bmantoni/geometric-bass-device/issues/4), [#5](https://github.com/bmantoni/geometric-bass-device/issues/5) |
+| M2 · Audio analysis | Inspect cancellation, reinforcement and correlation by frequency band | Complete | [#8](https://github.com/bmantoni/geometric-bass-device/issues/8) |
+| M2.5 · Packaging | Pick a kick by name and reuse the GeoBass rack across Sets | Complete | [#9](https://github.com/bmantoni/geometric-bass-device/issues/9) |
+| M3 · Evolution | Transform gestures and morph grooves across bars | Planned | [#6](https://github.com/bmantoni/geometric-bass-device/issues/6) |
+| Later · Analysis | Zoom to individual samples, freeze a reference and check stereo/mono compatibility | Exploring | [#8](https://github.com/bmantoni/geometric-bass-device/issues/8) |
+| Later · Expression | Add MPE pressure and slide controls | Exploring | [#7](https://github.com/bmantoni/geometric-bass-device/issues/7) |

@@ -1,6 +1,6 @@
 # Architecture and engineering decisions
 
-The decisions below establish the intended architecture, not proof that all host-specific behavior is supported. Validate it in an actual Live/Max/Serum 2 installation.
+These decisions follow the [core requirements](core-requirements.md). See the [production checks](../production/verification.md) for the configurations tested in Live.
 
 ## ADR-001 — Max for Live MIDI Effect, not VST3
 
@@ -56,7 +56,7 @@ Versioned schema example (illustrative first pattern; final interpolation, bound
 }
 ~~~
 
-Beat 3 has no gesture, not a dummy muted note. Note number is the base for pitch-relative offsets, t is normalized gesture time, and start/duration are in quarter-note beat units. Curves can contain fractional semitones. For the initial monophonic model reject or constrain overlapping/cross-boundary gestures deterministically; future overlaps need separate semantics. Validate time bounds, finite values, curve ordering, supported bend range, note/velocity range and stable IDs. Define interpolation and edit/quantize behavior, including what happens to curves when duration is changed.
+Beat 3 has no gesture, not a dummy muted note. Pitch offsets are relative to the gesture’s MIDI note. The value `t` represents normalized gesture time. Start and duration are measured in quarter-note beats. Curves can contain fractional semitones. For the initial monophonic model reject or constrain overlapping/cross-boundary gestures deterministically; future overlaps need separate semantics. Validate time bounds, finite values, curve ordering, supported bend range, note/velocity range and stable IDs. Define interpolation and edit/quantize behavior, including what happens to curves when duration is changed.
 
 The canonical model is the source of truth. Rendering converts musical time into angle and pitch into radius; editor operations translate back to the model. Keep playback scheduling independent of graphics and use headless tests for evaluation, edits, transformations and serialization. Visual selection and zoom are separate from musical state. Persist patterns with Live Sets (evaluate pattr or another supported mechanism); maintain schema migration and explicit defaults.
 
